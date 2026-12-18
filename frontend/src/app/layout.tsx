@@ -5,8 +5,8 @@ import "@/styles/glass-workspace.css";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 export const metadata: Metadata = {
-  title: "Paisa - dev",
-  description: "Paisa development environment.",
+  title: "Paisa - test",
+  description: "Paisa test environment.",
 };
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
