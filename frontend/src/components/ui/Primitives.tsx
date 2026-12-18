@@ -15,6 +15,7 @@ import {
   ArrowLeftRight,
   Repeat,
   Settings,
+  Luggage,
   type LucideIcon,
 } from "lucide-react";
 const pageIcons: Record<string, LucideIcon> = {
@@ -28,6 +29,7 @@ const pageIcons: Record<string, LucideIcon> = {
   Stipends: Wallet,
   "Expense History": ReceiptText,
   Settings,
+  Trips: Luggage,
 };
 function statIcon(title: string): LucideIcon {
   if (title.toLowerCase().includes("spending")) return ShoppingBag;

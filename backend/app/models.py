@@ -1,4 +1,4 @@
-from datetime import date
+from datetime import date, datetime
 from decimal import Decimal
 from sqlalchemy import (
     String,
@@ -18,6 +18,27 @@ class Base(DeclarativeBase):
     pass
 
 
+class Trip(Base):
+    __tablename__ = "trips"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(100), unique=True)
+    destination: Mapped[str] = mapped_column(String(200), default="")
+    start_date: Mapped[date] = mapped_column(Date)
+    end_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    budget: Mapped[Decimal | None] = mapped_column(Numeric(14, 2), nullable=True)
+    notes: Mapped[str] = mapped_column(String(2000), default="")
+    status: Mapped[str] = mapped_column(String(20), default="planned")
+    created_at: Mapped[datetime] = mapped_column(default=datetime.now)
+    updated_at: Mapped[datetime] = mapped_column(default=datetime.now, onupdate=datetime.now)
+    __table_args__ = (
+        CheckConstraint(
+            "status IN ('planned','active','completed','archived')"
+        ),
+        CheckConstraint("budget IS NULL OR budget >= 0"),
+        CheckConstraint("end_date IS NULL OR end_date >= start_date"),
+    )
+
+
 class Expense(Base):
     __tablename__ = "expenses"
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -29,6 +50,9 @@ class Expense(Base):
     notes: Mapped[str] = mapped_column(String(2000), default="")
     subscription_id: Mapped[int | None] = mapped_column(
         ForeignKey("subscriptions.id", ondelete="SET NULL"), nullable=True
+    )
+    trip_id: Mapped[int | None] = mapped_column(
+        ForeignKey("trips.id", ondelete="SET NULL"), nullable=True, index=True
     )
     __table_args__ = (CheckConstraint("amount > 0"),)
 
@@ -66,6 +90,9 @@ class SavingsTransaction(Base):
     subcategory: Mapped[str] = mapped_column(String(100), default="")
     payment_method: Mapped[str] = mapped_column(String(100))
     notes: Mapped[str] = mapped_column(String(2000), default="")
+    trip_id: Mapped[int | None] = mapped_column(
+        ForeignKey("trips.id", ondelete="SET NULL"), nullable=True, index=True
+    )
     __table_args__ = (CheckConstraint("type IN ('credit','debit') AND amount > 0"),)
 
 
@@ -121,6 +148,7 @@ class Settings(Base):
 
 
 TABLES = [
+    Trip,
     Subscription,
     Expense,
     Refund,

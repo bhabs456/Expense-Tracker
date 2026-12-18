@@ -38,6 +38,7 @@ export function ExpenseRecords({ rows }: { rows: Expense[] }) {
                     <small>
                       {r.notes || "—"}
                       {r.subscription_id ? " · Subscription" : ""}
+                      {r.trip_name ? ` · Trip: ${r.trip_name}` : ""}
                     </small>
                   </td>
                   <td>
