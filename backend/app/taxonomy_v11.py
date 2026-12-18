@@ -1,5 +1,7 @@
 """Frozen V1.1 catalog and historical mapping rules."""
 
+from hashlib import sha256
+
 CATEGORIES = {
     "Food & Drinks": ["Street Food, Snacks & Beverages", "Restaurants & Cafés", "Food Delivery"],
     "Groceries": ["Food Groceries", "Household Essentials"],
@@ -59,8 +61,27 @@ PAIRS = {key(category, subcategory): (category, subcategory)
 PAIRS.update({key(*old): new for old, new in RENAMED.items()})
 
 
+def identity(table, row):
+    description = row.get("name", "") if table == "subscriptions" else row.get("notes", "")
+    date = row.get("start_date") if table == "subscriptions" else row.get("date")
+    values = (table, row["id"], date, row["category"], row["subcategory"], description)
+    return sha256("\x1f".join(map(str, values)).encode()).hexdigest()
+
+
+# Record-specific decisions approved after reviewing the production snapshot.
+REVIEWED = {
+    '3a6142f9cc49665c516ab958a445eadeb08e0e4e218411b19baeb09eea6e8383': ('Food & Drinks', 'Street Food, Snacks & Beverages'),
+    '0ec1bf9bea16ca35b3ff6d8c893ba9b8ce17babf90d96225d802b16982401dd6': ('Groceries', 'Food Groceries'),
+    'af1bc099537d44d6414e90f9fe6a3c883d62b50d45b1143431a5eecfd40aee72': ('Food & Drinks', 'Street Food, Snacks & Beverages'),
+    '4628a799b8a824a37f0b8bb72e3ecf50e3ea586ba676b0811abc00849feb44e3': ('Education', 'Printouts & Photocopying'),
+    'd8503aa87af5581d39b3c214af4352df1eb6d0c4149a0f33448164247c9f63a7': ('Food & Drinks', 'Street Food, Snacks & Beverages'),
+    'b96fb2b503409041275d68af32b6ea426812c9d01a606d20f2b84ce70b33669d': ('Subscriptions', 'Streaming'),
+}
+
+
 def historical_classification(table, row):
-    return PAIRS.get(key(row["category"], row["subcategory"]))
+    pair = row["category"], row["subcategory"]
+    return REVIEWED.get(identity(table, row)) or PAIRS.get(key(*pair))
 
 
 def known_historical_pair(category, subcategory):

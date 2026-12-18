@@ -6,7 +6,7 @@ services:
       POSTGRES_USER: tracker
       POSTGRES_PASSWORD: tracker
     ports:
-      - "127.0.0.1:${POSTGRES_PORT:-55432}:5432"
+      - "127.0.0.1:55432:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
@@ -19,7 +19,6 @@ services:
     environment:
       DATABASE_URL: postgresql+psycopg://tracker:tracker@db:5432/tracker
       BACKUP_DIR: /backups
-      APP_ENV: ${APP_ENV:-production}
     ports:
       - "127.0.0.1:${BACKEND_PORT:-8080}:8000"
     healthcheck:
@@ -28,7 +27,7 @@ services:
       timeout: 3s
       retries: 20
     volumes:
-      - ${BACKUP_HOST_DIR:-./backups}:/backups
+      - ./backups:/backups
     depends_on:
       db:
         condition: service_healthy
@@ -36,10 +35,9 @@ services:
     build: ./frontend
     environment:
       API_URL: http://backend:8000
-      APP_ENV: ${APP_ENV:-production}
       NEXT_TELEMETRY_DISABLED: "1"
     ports:
-      - "127.0.0.1:${FRONTEND_PORT:-3030}:3000"
+      - "${FRONTEND_BIND_ADDRESS:-127.0.0.1}:${FRONTEND_PORT:-3030}:3000"
     depends_on:
       backend:
         condition: service_healthy

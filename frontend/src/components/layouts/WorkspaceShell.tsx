@@ -32,7 +32,6 @@ import {
 import { useWorkspace } from "./WorkspaceProvider";
 import { useMutation } from "@/hooks/useMutation";
 import { settingsService } from "@/modules/settings";
-import { EnvironmentBadge } from "./EnvironmentBadge";
 const nav = [
   ["/dashboard", "Dashboard", LayoutDashboard],
   ["/add-expense", "Add Expense", Plus],
@@ -45,13 +44,7 @@ const nav = [
   ["/history", "Expense History", ReceiptText],
   ["/settings", "Settings", Settings],
 ] as const;
-export function WorkspaceShell({
-  children,
-  environment,
-}: {
-  children: ReactNode;
-  environment?: string;
-}) {
+export function WorkspaceShell({ children }: { children: ReactNode }) {
   const path = usePathname();
   const [collapsed, setCollapsed] = useState(false);
   const [mobile, setMobile] = useState(false),
@@ -230,7 +223,6 @@ export function WorkspaceShell({
               <span className="workspace-status">
                 <i /> LOCAL ONLY
               </span>
-              <EnvironmentBadge environment={environment} />
               <b>{currentPage}</b>
             </div>
           </div>

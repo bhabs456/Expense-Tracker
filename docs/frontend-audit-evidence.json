@@ -1,0 +1,1983 @@
+{
+  "cases.json": [
+    {
+      "id": "F01",
+      "name": "Workspace recovery after initial connection failure",
+      "status": "FAIL",
+      "evidence": "Shared settings remained unavailable after page retry."
+    },
+    {
+      "id": "F02",
+      "name": "Hard reload recovers workspace",
+      "status": "PASS",
+      "evidence": "Form loaded after reload."
+    },
+    {
+      "id": "F03",
+      "name": "Create confirmed stipend",
+      "status": "PASS",
+      "evidence": "Created via real UI/calendar controls."
+    },
+    {
+      "id": "F04",
+      "name": "Stipend allocation on dashboard",
+      "status": "PASS",
+      "evidence": "October actual receipt funded November."
+    },
+    {
+      "id": "F05",
+      "name": "Reject zero expense",
+      "status": "PASS",
+      "evidence": "Minimum validation blocked save."
+    },
+    {
+      "id": "F06",
+      "name": "Mixed regular/savings batch",
+      "status": "PASS",
+      "evidence": "Both rows saved atomically."
+    },
+    {
+      "id": "F07",
+      "name": "Successful batch resets form",
+      "status": "PASS",
+      "evidence": "Returned to one empty row."
+    },
+    {
+      "id": "F08",
+      "name": "Savings absent from expense history",
+      "status": "PASS",
+      "evidence": "Regular history contained only regular entry."
+    },
+    {
+      "id": "F09",
+      "name": "Savings dedicated ledger",
+      "status": "PASS",
+      "evidence": "Savings debit and running balance visible."
+    },
+    {
+      "id": "F10",
+      "name": "History next page",
+      "status": "PASS",
+      "evidence": "Page 2 rendered."
+    },
+    {
+      "id": "F11",
+      "name": "History previous page",
+      "status": "PASS",
+      "evidence": "Returned to page 1."
+    },
+    {
+      "id": "F12",
+      "name": "Exact history search",
+      "status": "PASS",
+      "evidence": "Found one record among 1018."
+    },
+    {
+      "id": "F13",
+      "name": "Partial refund",
+      "status": "PASS",
+      "evidence": "Original/refunded/net updated."
+    },
+    {
+      "id": "F14",
+      "name": "Excessive refund validation",
+      "status": "PASS",
+      "evidence": "101 rejected with 100 refundable."
+    },
+    {
+      "id": "F15",
+      "name": "Refund draft cancel",
+      "status": "PASS",
+      "evidence": "Draft discarded without changing record."
+    },
+    {
+      "id": "F16",
+      "name": "Backend validation displayed",
+      "status": "PASS",
+      "evidence": "Expense below refund total rejected in toast."
+    },
+    {
+      "id": "F17",
+      "name": "Expense edit",
+      "status": "PASS",
+      "evidence": "Original amount updated to 200."
+    },
+    {
+      "id": "F18",
+      "name": "Category filter",
+      "status": "PASS",
+      "evidence": "Transport returned 201 records."
+    },
+    {
+      "id": "F19",
+      "name": "Combined payment/category filters",
+      "status": "PASS",
+      "evidence": "Transport/Cash returned 67."
+    },
+    {
+      "id": "F20",
+      "name": "Combined date filters",
+      "status": "PASS",
+      "evidence": "December range returned 16 matching dated rows."
+    },
+    {
+      "id": "F21",
+      "name": "No-result search",
+      "status": "PASS",
+      "evidence": "Empty state displayed."
+    },
+    {
+      "id": "F22",
+      "name": "Clear all filters",
+      "status": "PASS",
+      "evidence": "All filter inputs reset."
+    },
+    {
+      "id": "F23",
+      "name": "Ledger pagination",
+      "status": "PASS",
+      "evidence": "Second page displayed."
+    },
+    {
+      "id": "F24",
+      "name": "Ledger last page",
+      "status": "PASS",
+      "evidence": "Next disabled on last page."
+    },
+    {
+      "id": "F25",
+      "name": "Credit/source filters",
+      "status": "PASS",
+      "evidence": "Credit/Bonus returned 10 and reset page."
+    },
+    {
+      "id": "F26",
+      "name": "Create savings credit",
+      "status": "PASS",
+      "evidence": "Gift 1000 saved."
+    },
+    {
+      "id": "F27",
+      "name": "Edit savings credit",
+      "status": "PASS",
+      "evidence": "Gift changed to 1200."
+    },
+    {
+      "id": "F28",
+      "name": "Download backup",
+      "status": "PASS",
+      "evidence": "Browser downloaded real JSON snapshot."
+    },
+    {
+      "id": "F29",
+      "name": "Upload backup and confirmation gating",
+      "status": "PASS",
+      "evidence": "File selected and RESTORE enabled button."
+    },
+    {
+      "id": "F30",
+      "name": "Restore valid backup",
+      "status": "PASS",
+      "evidence": "Restore completed and confirmation cleared; native prompt not independently inspected."
+    },
+    {
+      "id": "F31",
+      "name": "Safety backup listing",
+      "status": "PASS",
+      "evidence": "Safety file appeared after restore."
+    },
+    {
+      "id": "F32",
+      "name": "File input reset after restore",
+      "status": "FAIL",
+      "evidence": "DOM filename persisted after state cleared."
+    },
+    {
+      "id": "F33",
+      "name": "Invalid backup rejection",
+      "status": "PASS",
+      "evidence": "Invalid schema rejected; no extra safety snapshot."
+    },
+    {
+      "id": "U01",
+      "name": "Friendly invalid-backup feedback",
+      "status": "FAIL",
+      "evidence": "Technical Pydantic message exposed."
+    },
+    {
+      "id": "F34",
+      "name": "Goal ordering validation",
+      "status": "PASS",
+      "evidence": "Stretch below minimum blocked."
+    },
+    {
+      "id": "F35",
+      "name": "Preferences persist after reload",
+      "status": "PASS",
+      "evidence": "Reopened Settings showed 35/55, Cash, Dark."
+    },
+    {
+      "id": "F36",
+      "name": "Default payment method",
+      "status": "PASS",
+      "evidence": "New expense used Cash."
+    },
+    {
+      "id": "F37",
+      "name": "Subscription first-payment choices/preview",
+      "status": "PASS",
+      "evidence": "Radio options worked; Jan 31 previewed March 2."
+    },
+    {
+      "id": "F38",
+      "name": "Create subscription",
+      "status": "PASS",
+      "evidence": "Real subscription saved."
+    },
+    {
+      "id": "F39",
+      "name": "Subscription next renewal",
+      "status": "PASS",
+      "evidence": "Next Apr 1; initial Not recorded."
+    },
+    {
+      "id": "F40",
+      "name": "Pause subscription",
+      "status": "PASS",
+      "evidence": "Resume action appeared."
+    },
+    {
+      "id": "F41",
+      "name": "Resume subscription",
+      "status": "PASS",
+      "evidence": "Active status restored."
+    },
+    {
+      "id": "F42",
+      "name": "Subscription future-price edit",
+      "status": "PASS",
+      "evidence": "Price changed to 399."
+    },
+    {
+      "id": "F43",
+      "name": "Native cancel/delete confirmation branches",
+      "status": "BLOCKED",
+      "evidence": "Driver timed out; final outcome not yet verified."
+    },
+    {
+      "id": "E01",
+      "name": "Empty Dashboard route",
+      "status": "PASS",
+      "evidence": "Expected heading and empty-state presentation inspected."
+    },
+    {
+      "id": "E02",
+      "name": "Empty Add Expense route",
+      "status": "PASS",
+      "evidence": "Expected heading and empty-state presentation inspected."
+    },
+    {
+      "id": "E03",
+      "name": "Empty Calendar route",
+      "status": "PASS",
+      "evidence": "Expected heading and empty-state presentation inspected."
+    },
+    {
+      "id": "E04",
+      "name": "Empty Analytics route",
+      "status": "PASS",
+      "evidence": "Expected heading and empty-state presentation inspected."
+    },
+    {
+      "id": "E05",
+      "name": "Empty Savings route",
+      "status": "PASS",
+      "evidence": "Expected heading and empty-state presentation inspected."
+    },
+    {
+      "id": "E06",
+      "name": "Empty Savings Transactions route",
+      "status": "PASS",
+      "evidence": "Expected heading and empty-state presentation inspected."
+    },
+    {
+      "id": "E07",
+      "name": "Empty Subscriptions route",
+      "status": "PASS",
+      "evidence": "Expected heading and empty-state presentation inspected."
+    },
+    {
+      "id": "E08",
+      "name": "Empty Stipends route",
+      "status": "PASS",
+      "evidence": "Expected heading and empty-state presentation inspected."
+    },
+    {
+      "id": "E09",
+      "name": "Empty Expense History route",
+      "status": "PASS",
+      "evidence": "Expected heading and empty-state presentation inspected."
+    },
+    {
+      "id": "E10",
+      "name": "Empty Settings route",
+      "status": "PASS",
+      "evidence": "Expected heading and empty-state presentation inspected."
+    },
+    {
+      "id": "R01",
+      "name": "Shared retry appears during startup outage",
+      "status": "PASS",
+      "evidence": "Reconnect workspace visible."
+    },
+    {
+      "id": "R02",
+      "name": "Workspace recovery without reload",
+      "status": "PASS",
+      "evidence": "Reconnect restored shared settings and functional expense form."
+    },
+    {
+      "id": "F44",
+      "name": "Calendar date drilldown",
+      "status": "PASS",
+      "evidence": "Clicking day 10 displayed its regular expenses."
+    },
+    {
+      "id": "F45",
+      "name": "Clean browser back/forward",
+      "status": "PASS",
+      "evidence": "Returned between Add Expense and Calendar."
+    },
+    {
+      "id": "F46",
+      "name": "Unknown route and recovery link",
+      "status": "PASS",
+      "evidence": "404 UI and dashboard return worked."
+    },
+    {
+      "id": "R03",
+      "name": "File input reset after repeated restore",
+      "status": "PASS",
+      "evidence": "Post-restore DOM file value verified in final evidence."
+    },
+    {
+      "id": "F47",
+      "name": "Root URL redirects to dashboard",
+      "status": "PASS",
+      "evidence": "Root navigation displayed dashboard."
+    },
+    {
+      "id": "F48",
+      "name": "Desktop sidebar collapse",
+      "status": "PASS",
+      "evidence": "Sidebar toggle accepted and collapsed navigation remained accessible."
+    },
+    {
+      "id": "A02",
+      "name": "Mobile drawer keyboard trap and Escape",
+      "status": "PASS",
+      "evidence": "Shift+Tab wrapped to Settings and Escape dismissed drawer."
+    }
+  ],
+  "responsive.json": [
+    {
+      "page": "Dashboard",
+      "width": 375,
+      "overflow": false,
+      "theme": "dark"
+    },
+    {
+      "page": "Add Expense",
+      "width": 375,
+      "overflow": false,
+      "theme": "dark"
+    },
+    {
+      "page": "Calendar",
+      "width": 375,
+      "overflow": false,
+      "theme": "dark"
+    },
+    {
+      "page": "Analytics",
+      "width": 375,
+      "overflow": false,
+      "theme": "dark"
+    },
+    {
+      "page": "Savings",
+      "width": 375,
+      "overflow": false,
+      "theme": "dark"
+    },
+    {
+      "page": "Savings Transactions",
+      "width": 375,
+      "overflow": false,
+      "theme": "dark"
+    },
+    {
+      "page": "Subscriptions",
+      "width": 375,
+      "overflow": false,
+      "theme": "dark"
+    },
+    {
+      "page": "Stipends",
+      "width": 375,
+      "overflow": false,
+      "theme": "dark"
+    },
+    {
+      "page": "Expense History",
+      "width": 375,
+      "overflow": false,
+      "theme": "dark"
+    },
+    {
+      "page": "Settings",
+      "width": 375,
+      "overflow": false,
+      "theme": "dark"
+    },
+    {
+      "page": "Dashboard",
+      "width": 390,
+      "overflow": false,
+      "theme": "dark"
+    },
+    {
+      "page": "Add Expense",
+      "width": 390,
+      "overflow": false,
+      "theme": "dark"
+    },
+    {
+      "page": "Calendar",
+      "width": 390,
+      "overflow": false,
+      "theme": "dark"
+    },
+    {
+      "page": "Analytics",
+      "width": 390,
+      "overflow": false,
+      "theme": "dark"
+    },
+    {
+      "page": "Savings",
+      "width": 390,
+      "overflow": false,
+      "theme": "dark"
+    },
+    {
+      "page": "Savings Transactions",
+      "width": 390,
+      "overflow": false,
+      "theme": "dark"
+    },
+    {
+      "page": "Subscriptions",
+      "width": 390,
+      "overflow": false,
+      "theme": "dark"
+    },
+    {
+      "page": "Stipends",
+      "width": 390,
+      "overflow": false,
+      "theme": "dark"
+    },
+    {
+      "page": "Expense History",
+      "width": 390,
+      "overflow": false,
+      "theme": "dark"
+    },
+    {
+      "page": "Settings",
+      "width": 390,
+      "overflow": false,
+      "theme": "dark"
+    },
+    {
+      "page": "Dashboard",
+      "width": 430,
+      "overflow": false,
+      "theme": "dark"
+    },
+    {
+      "page": "Add Expense",
+      "width": 430,
+      "overflow": false,
+      "theme": "dark"
+    },
+    {
+      "page": "Calendar",
+      "width": 430,
+      "overflow": false,
+      "theme": "dark"
+    },
+    {
+      "page": "Analytics",
+      "width": 430,
+      "overflow": false,
+      "theme": "dark"
+    },
+    {
+      "page": "Savings",
+      "width": 430,
+      "overflow": false,
+      "theme": "dark"
+    },
+    {
+      "page": "Savings Transactions",
+      "width": 430,
+      "overflow": false,
+      "theme": "dark"
+    },
+    {
+      "page": "Subscriptions",
+      "width": 430,
+      "overflow": false,
+      "theme": "dark"
+    },
+    {
+      "page": "Stipends",
+      "width": 430,
+      "overflow": false,
+      "theme": "dark"
+    },
+    {
+      "page": "Expense History",
+      "width": 430,
+      "overflow": false,
+      "theme": "dark"
+    },
+    {
+      "page": "Settings",
+      "width": 430,
+      "overflow": false,
+      "theme": "dark"
+    },
+    {
+      "page": "Dashboard",
+      "width": 768,
+      "overflow": false,
+      "theme": "dark"
+    },
+    {
+      "page": "Add Expense",
+      "width": 768,
+      "overflow": false,
+      "theme": "dark"
+    },
+    {
+      "page": "Calendar",
+      "width": 768,
+      "overflow": false,
+      "theme": "dark"
+    },
+    {
+      "page": "Analytics",
+      "width": 768,
+      "overflow": false,
+      "theme": "dark"
+    },
+    {
+      "page": "Savings",
+      "width": 768,
+      "overflow": false,
+      "theme": "dark"
+    },
+    {
+      "page": "Savings Transactions",
+      "width": 768,
+      "overflow": false,
+      "theme": "dark"
+    },
+    {
+      "page": "Subscriptions",
+      "width": 768,
+      "overflow": false,
+      "theme": "dark"
+    },
+    {
+      "page": "Stipends",
+      "width": 768,
+      "overflow": false,
+      "theme": "dark"
+    },
+    {
+      "page": "Expense History",
+      "width": 768,
+      "overflow": false,
+      "theme": "dark"
+    },
+    {
+      "page": "Settings",
+      "width": 768,
+      "overflow": false,
+      "theme": "dark"
+    },
+    {
+      "page": "Dashboard",
+      "width": 1024,
+      "overflow": false,
+      "theme": "dark"
+    },
+    {
+      "page": "Add Expense",
+      "width": 1024,
+      "overflow": false,
+      "theme": "dark"
+    },
+    {
+      "page": "Calendar",
+      "width": 1024,
+      "overflow": false,
+      "theme": "dark"
+    },
+    {
+      "page": "Analytics",
+      "width": 1024,
+      "overflow": false,
+      "theme": "dark"
+    },
+    {
+      "page": "Savings",
+      "width": 1024,
+      "overflow": false,
+      "theme": "dark"
+    },
+    {
+      "page": "Savings Transactions",
+      "width": 1024,
+      "overflow": false,
+      "theme": "dark"
+    },
+    {
+      "page": "Subscriptions",
+      "width": 1024,
+      "overflow": false,
+      "theme": "dark"
+    },
+    {
+      "page": "Stipends",
+      "width": 1024,
+      "overflow": false,
+      "theme": "dark"
+    },
+    {
+      "page": "Expense History",
+      "width": 1024,
+      "overflow": false,
+      "theme": "dark"
+    },
+    {
+      "page": "Settings",
+      "width": 1024,
+      "overflow": false,
+      "theme": "dark"
+    },
+    {
+      "page": "Dashboard",
+      "width": 1280,
+      "overflow": false,
+      "theme": "dark"
+    },
+    {
+      "page": "Add Expense",
+      "width": 1280,
+      "overflow": false,
+      "theme": "dark"
+    },
+    {
+      "page": "Calendar",
+      "width": 1280,
+      "overflow": false,
+      "theme": "dark"
+    },
+    {
+      "page": "Analytics",
+      "width": 1280,
+      "overflow": false,
+      "theme": "dark"
+    },
+    {
+      "page": "Savings",
+      "width": 1280,
+      "overflow": false,
+      "theme": "dark"
+    },
+    {
+      "page": "Savings Transactions",
+      "width": 1280,
+      "overflow": false,
+      "theme": "dark"
+    },
+    {
+      "page": "Subscriptions",
+      "width": 1280,
+      "overflow": false,
+      "theme": "dark"
+    },
+    {
+      "page": "Stipends",
+      "width": 1280,
+      "overflow": false,
+      "theme": "dark"
+    },
+    {
+      "page": "Expense History",
+      "width": 1280,
+      "overflow": false,
+      "theme": "dark"
+    },
+    {
+      "page": "Settings",
+      "width": 1280,
+      "overflow": false,
+      "theme": "dark"
+    },
+    {
+      "page": "Dashboard",
+      "width": 1440,
+      "overflow": false,
+      "theme": "dark"
+    },
+    {
+      "page": "Add Expense",
+      "width": 1440,
+      "overflow": false,
+      "theme": "dark"
+    },
+    {
+      "page": "Calendar",
+      "width": 1440,
+      "overflow": false,
+      "theme": "dark"
+    },
+    {
+      "page": "Analytics",
+      "width": 1440,
+      "overflow": false,
+      "theme": "dark"
+    },
+    {
+      "page": "Savings",
+      "width": 1440,
+      "overflow": false,
+      "theme": "dark"
+    },
+    {
+      "page": "Savings Transactions",
+      "width": 1440,
+      "overflow": false,
+      "theme": "dark"
+    },
+    {
+      "page": "Subscriptions",
+      "width": 1440,
+      "overflow": false,
+      "theme": "dark"
+    },
+    {
+      "page": "Stipends",
+      "width": 1440,
+      "overflow": false,
+      "theme": "dark"
+    },
+    {
+      "page": "Expense History",
+      "width": 1440,
+      "overflow": false,
+      "theme": "dark"
+    },
+    {
+      "page": "Settings",
+      "width": 1440,
+      "overflow": false,
+      "theme": "dark"
+    },
+    {
+      "page": "Dashboard",
+      "width": 1920,
+      "overflow": false,
+      "theme": "dark"
+    },
+    {
+      "page": "Add Expense",
+      "width": 1920,
+      "overflow": false,
+      "theme": "dark"
+    },
+    {
+      "page": "Calendar",
+      "width": 1920,
+      "overflow": false,
+      "theme": "dark"
+    },
+    {
+      "page": "Analytics",
+      "width": 1920,
+      "overflow": false,
+      "theme": "dark"
+    },
+    {
+      "page": "Savings",
+      "width": 1920,
+      "overflow": false,
+      "theme": "dark"
+    },
+    {
+      "page": "Savings Transactions",
+      "width": 1920,
+      "overflow": false,
+      "theme": "dark"
+    },
+    {
+      "page": "Subscriptions",
+      "width": 1920,
+      "overflow": false,
+      "theme": "dark"
+    },
+    {
+      "page": "Stipends",
+      "width": 1920,
+      "overflow": false,
+      "theme": "dark"
+    },
+    {
+      "page": "Expense History",
+      "width": 1920,
+      "overflow": false,
+      "theme": "dark"
+    },
+    {
+      "page": "Settings",
+      "width": 1920,
+      "overflow": false,
+      "theme": "dark"
+    },
+    {
+      "page": "Dashboard",
+      "width": 375,
+      "overflow": false,
+      "theme": "light"
+    },
+    {
+      "page": "Add Expense",
+      "width": 375,
+      "overflow": false,
+      "theme": "light"
+    },
+    {
+      "page": "Calendar",
+      "width": 375,
+      "overflow": false,
+      "theme": "light"
+    },
+    {
+      "page": "Analytics",
+      "width": 375,
+      "overflow": false,
+      "theme": "light"
+    },
+    {
+      "page": "Savings",
+      "width": 375,
+      "overflow": false,
+      "theme": "light"
+    },
+    {
+      "page": "Savings Transactions",
+      "width": 375,
+      "overflow": false,
+      "theme": "light"
+    },
+    {
+      "page": "Subscriptions",
+      "width": 375,
+      "overflow": false,
+      "theme": "light"
+    },
+    {
+      "page": "Stipends",
+      "width": 375,
+      "overflow": false,
+      "theme": "light"
+    },
+    {
+      "page": "Expense History",
+      "width": 375,
+      "overflow": false,
+      "theme": "light"
+    },
+    {
+      "page": "Settings",
+      "width": 375,
+      "overflow": false,
+      "theme": "light"
+    },
+    {
+      "page": "Dashboard",
+      "width": 390,
+      "overflow": false,
+      "theme": "light"
+    },
+    {
+      "page": "Add Expense",
+      "width": 390,
+      "overflow": false,
+      "theme": "light"
+    },
+    {
+      "page": "Calendar",
+      "width": 390,
+      "overflow": false,
+      "theme": "light"
+    },
+    {
+      "page": "Analytics",
+      "width": 390,
+      "overflow": false,
+      "theme": "light"
+    },
+    {
+      "page": "Savings",
+      "width": 390,
+      "overflow": false,
+      "theme": "light"
+    },
+    {
+      "page": "Savings Transactions",
+      "width": 390,
+      "overflow": false,
+      "theme": "light"
+    },
+    {
+      "page": "Subscriptions",
+      "width": 390,
+      "overflow": false,
+      "theme": "light"
+    },
+    {
+      "page": "Stipends",
+      "width": 390,
+      "overflow": false,
+      "theme": "light"
+    },
+    {
+      "page": "Expense History",
+      "width": 390,
+      "overflow": false,
+      "theme": "light"
+    },
+    {
+      "page": "Settings",
+      "width": 390,
+      "overflow": false,
+      "theme": "light"
+    },
+    {
+      "page": "Dashboard",
+      "width": 430,
+      "overflow": false,
+      "theme": "light"
+    },
+    {
+      "page": "Add Expense",
+      "width": 430,
+      "overflow": false,
+      "theme": "light"
+    },
+    {
+      "page": "Calendar",
+      "width": 430,
+      "overflow": false,
+      "theme": "light"
+    },
+    {
+      "page": "Analytics",
+      "width": 430,
+      "overflow": false,
+      "theme": "light"
+    },
+    {
+      "page": "Savings",
+      "width": 430,
+      "overflow": false,
+      "theme": "light"
+    },
+    {
+      "page": "Savings Transactions",
+      "width": 430,
+      "overflow": false,
+      "theme": "light"
+    },
+    {
+      "page": "Subscriptions",
+      "width": 430,
+      "overflow": false,
+      "theme": "light"
+    },
+    {
+      "page": "Stipends",
+      "width": 430,
+      "overflow": false,
+      "theme": "light"
+    },
+    {
+      "page": "Expense History",
+      "width": 430,
+      "overflow": false,
+      "theme": "light"
+    },
+    {
+      "page": "Settings",
+      "width": 430,
+      "overflow": false,
+      "theme": "light"
+    },
+    {
+      "page": "Dashboard",
+      "width": 768,
+      "overflow": false,
+      "theme": "light"
+    },
+    {
+      "page": "Add Expense",
+      "width": 768,
+      "overflow": false,
+      "theme": "light"
+    },
+    {
+      "page": "Calendar",
+      "width": 768,
+      "overflow": false,
+      "theme": "light"
+    },
+    {
+      "page": "Analytics",
+      "width": 768,
+      "overflow": false,
+      "theme": "light"
+    },
+    {
+      "page": "Savings",
+      "width": 768,
+      "overflow": false,
+      "theme": "light"
+    },
+    {
+      "page": "Savings Transactions",
+      "width": 768,
+      "overflow": false,
+      "theme": "light"
+    },
+    {
+      "page": "Subscriptions",
+      "width": 768,
+      "overflow": false,
+      "theme": "light"
+    },
+    {
+      "page": "Stipends",
+      "width": 768,
+      "overflow": false,
+      "theme": "light"
+    },
+    {
+      "page": "Expense History",
+      "width": 768,
+      "overflow": false,
+      "theme": "light"
+    },
+    {
+      "page": "Settings",
+      "width": 768,
+      "overflow": false,
+      "theme": "light"
+    },
+    {
+      "page": "Dashboard",
+      "width": 1024,
+      "overflow": false,
+      "theme": "light"
+    },
+    {
+      "page": "Add Expense",
+      "width": 1024,
+      "overflow": false,
+      "theme": "light"
+    },
+    {
+      "page": "Calendar",
+      "width": 1024,
+      "overflow": false,
+      "theme": "light"
+    },
+    {
+      "page": "Analytics",
+      "width": 1024,
+      "overflow": false,
+      "theme": "light"
+    },
+    {
+      "page": "Savings",
+      "width": 1024,
+      "overflow": false,
+      "theme": "light"
+    },
+    {
+      "page": "Savings Transactions",
+      "width": 1024,
+      "overflow": false,
+      "theme": "light"
+    },
+    {
+      "page": "Subscriptions",
+      "width": 1024,
+      "overflow": false,
+      "theme": "light"
+    },
+    {
+      "page": "Stipends",
+      "width": 1024,
+      "overflow": false,
+      "theme": "light"
+    },
+    {
+      "page": "Expense History",
+      "width": 1024,
+      "overflow": false,
+      "theme": "light"
+    },
+    {
+      "page": "Settings",
+      "width": 1024,
+      "overflow": false,
+      "theme": "light"
+    },
+    {
+      "page": "Dashboard",
+      "width": 1280,
+      "overflow": false,
+      "theme": "light"
+    },
+    {
+      "page": "Add Expense",
+      "width": 1280,
+      "overflow": false,
+      "theme": "light"
+    },
+    {
+      "page": "Calendar",
+      "width": 1280,
+      "overflow": false,
+      "theme": "light"
+    },
+    {
+      "page": "Analytics",
+      "width": 1280,
+      "overflow": false,
+      "theme": "light"
+    },
+    {
+      "page": "Savings",
+      "width": 1280,
+      "overflow": false,
+      "theme": "light"
+    },
+    {
+      "page": "Savings Transactions",
+      "width": 1280,
+      "overflow": false,
+      "theme": "light"
+    },
+    {
+      "page": "Subscriptions",
+      "width": 1280,
+      "overflow": false,
+      "theme": "light"
+    },
+    {
+      "page": "Stipends",
+      "width": 1280,
+      "overflow": false,
+      "theme": "light"
+    },
+    {
+      "page": "Expense History",
+      "width": 1280,
+      "overflow": false,
+      "theme": "light"
+    },
+    {
+      "page": "Settings",
+      "width": 1280,
+      "overflow": false,
+      "theme": "light"
+    },
+    {
+      "page": "Dashboard",
+      "width": 1440,
+      "overflow": false,
+      "theme": "light"
+    },
+    {
+      "page": "Add Expense",
+      "width": 1440,
+      "overflow": false,
+      "theme": "light"
+    },
+    {
+      "page": "Calendar",
+      "width": 1440,
+      "overflow": false,
+      "theme": "light"
+    },
+    {
+      "page": "Analytics",
+      "width": 1440,
+      "overflow": false,
+      "theme": "light"
+    },
+    {
+      "page": "Savings",
+      "width": 1440,
+      "overflow": false,
+      "theme": "light"
+    },
+    {
+      "page": "Savings Transactions",
+      "width": 1440,
+      "overflow": false,
+      "theme": "light"
+    },
+    {
+      "page": "Subscriptions",
+      "width": 1440,
+      "overflow": false,
+      "theme": "light"
+    },
+    {
+      "page": "Stipends",
+      "width": 1440,
+      "overflow": false,
+      "theme": "light"
+    },
+    {
+      "page": "Expense History",
+      "width": 1440,
+      "overflow": false,
+      "theme": "light"
+    },
+    {
+      "page": "Settings",
+      "width": 1440,
+      "overflow": false,
+      "theme": "light"
+    },
+    {
+      "page": "Dashboard",
+      "width": 1920,
+      "overflow": false,
+      "theme": "light"
+    },
+    {
+      "page": "Add Expense",
+      "width": 1920,
+      "overflow": false,
+      "theme": "light"
+    },
+    {
+      "page": "Calendar",
+      "width": 1920,
+      "overflow": false,
+      "theme": "light"
+    },
+    {
+      "page": "Analytics",
+      "width": 1920,
+      "overflow": false,
+      "theme": "light"
+    },
+    {
+      "page": "Savings",
+      "width": 1920,
+      "overflow": false,
+      "theme": "light"
+    },
+    {
+      "page": "Savings Transactions",
+      "width": 1920,
+      "overflow": false,
+      "theme": "light"
+    },
+    {
+      "page": "Subscriptions",
+      "width": 1920,
+      "overflow": false,
+      "theme": "light"
+    },
+    {
+      "page": "Stipends",
+      "width": 1920,
+      "overflow": false,
+      "theme": "light"
+    },
+    {
+      "page": "Expense History",
+      "width": 1920,
+      "overflow": false,
+      "theme": "light"
+    },
+    {
+      "page": "Settings",
+      "width": 1920,
+      "overflow": false,
+      "theme": "light"
+    }
+  ],
+  "console-final.json": [],
+  "file-reset-evidence.json": {
+    "confirmation": "",
+    "fileValue": ""
+  },
+  "http-metrics.json": [
+    {
+      "path": "/dashboard",
+      "samples": 5,
+      "median_ms": 4.37,
+      "max_ms": 63.8,
+      "response_bytes": 23753
+    },
+    {
+      "path": "/history",
+      "samples": 5,
+      "median_ms": 1.66,
+      "max_ms": 2.81,
+      "response_bytes": 24998
+    },
+    {
+      "path": "/analytics",
+      "samples": 5,
+      "median_ms": 1.29,
+      "max_ms": 1.36,
+      "response_bytes": 23407
+    },
+    {
+      "path": "/api/v1/dashboard?month=2026-11",
+      "samples": 5,
+      "median_ms": 27.7,
+      "max_ms": 99.65,
+      "response_bytes": 1697
+    },
+    {
+      "path": "/api/v1/expenses",
+      "samples": 5,
+      "median_ms": 8.81,
+      "max_ms": 9.2,
+      "response_bytes": 4778
+    },
+    {
+      "path": "/api/v1/savings/transactions",
+      "samples": 5,
+      "median_ms": 25.11,
+      "max_ms": 44.58,
+      "response_bytes": 3470
+    }
+  ],
+  "production-before.json": {
+    "sha256": "9402c61bc8d2f4ea70065e837d2ef50e783a6c97d93c5a1631b1a877c50ffc59",
+    "counts": {
+      "expenses": 0,
+      "settings": 1,
+      "stipends": 0,
+      "subscriptions": 0,
+      "expense_refunds": 0,
+      "savings_transactions": 0,
+      "subscription_occurrences": 0
+    }
+  },
+  "production-after.json": {
+    "sha256": "9402c61bc8d2f4ea70065e837d2ef50e783a6c97d93c5a1631b1a877c50ffc59",
+    "counts": {
+      "expenses": 0,
+      "settings": 1,
+      "stipends": 0,
+      "subscriptions": 0,
+      "expense_refunds": 0,
+      "savings_transactions": 0,
+      "subscription_occurrences": 0
+    }
+  },
+  "2026-11-01": {
+    "modal_checks": [
+      {
+        "width": 390,
+        "editor": "Add subscription",
+        "documentOverflow": false,
+        "horizontalOverflow": false,
+        "left": 12,
+        "right": 363,
+        "scrollable": "auto",
+        "viewport": 390
+      },
+      {
+        "width": 390,
+        "editor": "Add stipend",
+        "documentOverflow": false,
+        "horizontalOverflow": false,
+        "left": 12,
+        "right": 378,
+        "scrollable": "auto",
+        "viewport": 390
+      },
+      {
+        "width": 390,
+        "editor": "Add transaction",
+        "documentOverflow": false,
+        "horizontalOverflow": false,
+        "left": 12,
+        "right": 363,
+        "scrollable": "auto",
+        "viewport": 390
+      },
+      {
+        "width": 390,
+        "editor": "Edit expense",
+        "documentOverflow": false,
+        "horizontalOverflow": false,
+        "left": 12,
+        "right": 363,
+        "scrollable": "auto",
+        "viewport": 390
+      },
+      {
+        "width": 390,
+        "editor": "Refund",
+        "documentOverflow": false,
+        "horizontalOverflow": false,
+        "left": 12,
+        "right": 363,
+        "scrollable": "auto",
+        "viewport": 390
+      },
+      {
+        "width": 768,
+        "editor": "Add subscription",
+        "documentOverflow": false,
+        "horizontalOverflow": false,
+        "left": 24,
+        "right": 729,
+        "scrollable": "auto",
+        "viewport": 768
+      },
+      {
+        "width": 768,
+        "editor": "Add stipend",
+        "documentOverflow": false,
+        "horizontalOverflow": false,
+        "left": 24,
+        "right": 744,
+        "scrollable": "auto",
+        "viewport": 768
+      },
+      {
+        "width": 768,
+        "editor": "Add transaction",
+        "documentOverflow": false,
+        "horizontalOverflow": false,
+        "left": 24,
+        "right": 729,
+        "scrollable": "auto",
+        "viewport": 768
+      },
+      {
+        "width": 768,
+        "editor": "Edit expense",
+        "documentOverflow": false,
+        "horizontalOverflow": false,
+        "left": 24,
+        "right": 729,
+        "scrollable": "auto",
+        "viewport": 768
+      },
+      {
+        "width": 768,
+        "editor": "Refund",
+        "documentOverflow": false,
+        "horizontalOverflow": false,
+        "left": 24,
+        "right": 729,
+        "scrollable": "auto",
+        "viewport": 768
+      },
+      {
+        "width": 1440,
+        "editor": "Add subscription",
+        "documentOverflow": false,
+        "horizontalOverflow": false,
+        "left": 360,
+        "right": 1080,
+        "scrollable": "auto",
+        "viewport": 1440
+      },
+      {
+        "width": 1440,
+        "editor": "Add stipend",
+        "documentOverflow": false,
+        "horizontalOverflow": false,
+        "left": 360,
+        "right": 1080,
+        "scrollable": "auto",
+        "viewport": 1440
+      },
+      {
+        "width": 1440,
+        "editor": "Add transaction",
+        "documentOverflow": false,
+        "horizontalOverflow": false,
+        "left": 352.5,
+        "right": 1072.5,
+        "scrollable": "auto",
+        "viewport": 1440
+      },
+      {
+        "width": 1440,
+        "editor": "Edit expense",
+        "documentOverflow": false,
+        "horizontalOverflow": false,
+        "left": 352.5,
+        "right": 1072.5,
+        "scrollable": "auto",
+        "viewport": 1440
+      },
+      {
+        "width": 1440,
+        "editor": "Refund",
+        "documentOverflow": false,
+        "horizontalOverflow": false,
+        "left": 352.5,
+        "right": 1072.5,
+        "scrollable": "auto",
+        "viewport": 1440
+      },
+      {
+        "width": 320,
+        "editor": "Add subscription",
+        "documentOverflow": false,
+        "horizontalOverflow": false,
+        "left": 12,
+        "right": 293,
+        "viewport": 320
+      },
+      {
+        "width": 320,
+        "editor": "Add stipend",
+        "documentOverflow": false,
+        "horizontalOverflow": false,
+        "left": 12,
+        "right": 293,
+        "viewport": 320
+      },
+      {
+        "width": 320,
+        "editor": "Add transaction",
+        "documentOverflow": false,
+        "horizontalOverflow": false,
+        "left": 12,
+        "right": 293,
+        "viewport": 320
+      },
+      {
+        "width": 320,
+        "editor": "Edit expense",
+        "documentOverflow": false,
+        "horizontalOverflow": false,
+        "left": 12,
+        "right": 293,
+        "viewport": 320
+      },
+      {
+        "width": 320,
+        "editor": "Refund",
+        "documentOverflow": false,
+        "horizontalOverflow": false,
+        "left": 12,
+        "right": 293,
+        "viewport": 320
+      }
+    ],
+    "console": [],
+    "production_before": {
+      "sha256": "9402c61bc8d2f4ea70065e837d2ef50e783a6c97d93c5a1631b1a877c50ffc59",
+      "counts": {
+        "expenses": 0,
+        "settings": 1,
+        "stipends": 0,
+        "subscriptions": 0,
+        "expense_refunds": 0,
+        "savings_transactions": 0,
+        "subscription_occurrences": 0
+      }
+    },
+    "production_after": {
+      "sha256": "9402c61bc8d2f4ea70065e837d2ef50e783a6c97d93c5a1631b1a877c50ffc59",
+      "counts": {
+        "expenses": 0,
+        "settings": 1,
+        "stipends": 0,
+        "subscriptions": 0,
+        "expense_refunds": 0,
+        "savings_transactions": 0,
+        "subscription_occurrences": 0
+      }
+    },
+    "regressions": {
+      "backend_pass": 33,
+      "frontend_pass": 4,
+      "typecheck": "pass",
+      "format": "pass",
+      "build": "pass"
+    },
+    "native_confirmations": "blocked: dialog not exposed; temporary test tab closed",
+    "cross_browser": "not available through connected background browsers",
+    "screen_reader": "not exercised",
+    "profiling": "not available"
+  },
+  "savings_categories_calendar_update": {
+    "backend_tests_passed": 38,
+    "frontend_tests_passed": 4,
+    "responsive": [
+      {
+        "page": "savings",
+        "width": 375,
+        "theme": "dark",
+        "overflow": false
+      },
+      {
+        "page": "calendar",
+        "width": 375,
+        "theme": "dark",
+        "overflow": false
+      },
+      {
+        "page": "add-expense",
+        "width": 375,
+        "theme": "dark",
+        "overflow": false
+      },
+      {
+        "page": "dashboard",
+        "width": 375,
+        "theme": "dark",
+        "overflow": false
+      },
+      {
+        "page": "analytics",
+        "width": 375,
+        "theme": "dark",
+        "overflow": false
+      },
+      {
+        "page": "settings",
+        "width": 375,
+        "theme": "dark",
+        "overflow": false
+      },
+      {
+        "page": "savings",
+        "width": 768,
+        "theme": "dark",
+        "overflow": false
+      },
+      {
+        "page": "calendar",
+        "width": 768,
+        "theme": "dark",
+        "overflow": false
+      },
+      {
+        "page": "add-expense",
+        "width": 768,
+        "theme": "dark",
+        "overflow": false
+      },
+      {
+        "page": "dashboard",
+        "width": 768,
+        "theme": "dark",
+        "overflow": false
+      },
+      {
+        "page": "analytics",
+        "width": 768,
+        "theme": "dark",
+        "overflow": false
+      },
+      {
+        "page": "settings",
+        "width": 768,
+        "theme": "dark",
+        "overflow": false
+      },
+      {
+        "page": "savings",
+        "width": 1440,
+        "theme": "dark",
+        "overflow": false
+      },
+      {
+        "page": "calendar",
+        "width": 1440,
+        "theme": "dark",
+        "overflow": false
+      },
+      {
+        "page": "add-expense",
+        "width": 1440,
+        "theme": "dark",
+        "overflow": false
+      },
+      {
+        "page": "dashboard",
+        "width": 1440,
+        "theme": "dark",
+        "overflow": false
+      },
+      {
+        "page": "analytics",
+        "width": 1440,
+        "theme": "dark",
+        "overflow": false
+      },
+      {
+        "page": "settings",
+        "width": 1440,
+        "theme": "dark",
+        "overflow": false
+      },
+      {
+        "page": "savings",
+        "width": 375,
+        "theme": "light",
+        "overflow": false
+      },
+      {
+        "page": "calendar",
+        "width": 375,
+        "theme": "light",
+        "overflow": false
+      },
+      {
+        "page": "add-expense",
+        "width": 375,
+        "theme": "light",
+        "overflow": false
+      },
+      {
+        "page": "dashboard",
+        "width": 375,
+        "theme": "light",
+        "overflow": false
+      },
+      {
+        "page": "analytics",
+        "width": 375,
+        "theme": "light",
+        "overflow": false
+      },
+      {
+        "page": "settings",
+        "width": 375,
+        "theme": "light",
+        "overflow": false
+      },
+      {
+        "page": "savings",
+        "width": 768,
+        "theme": "light",
+        "overflow": false
+      },
+      {
+        "page": "calendar",
+        "width": 768,
+        "theme": "light",
+        "overflow": false
+      },
+      {
+        "page": "add-expense",
+        "width": 768,
+        "theme": "light",
+        "overflow": false
+      },
+      {
+        "page": "dashboard",
+        "width": 768,
+        "theme": "light",
+        "overflow": false
+      },
+      {
+        "page": "analytics",
+        "width": 768,
+        "theme": "light",
+        "overflow": false
+      },
+      {
+        "page": "settings",
+        "width": 768,
+        "theme": "light",
+        "overflow": false
+      },
+      {
+        "page": "savings",
+        "width": 1440,
+        "theme": "light",
+        "overflow": false
+      },
+      {
+        "page": "calendar",
+        "width": 1440,
+        "theme": "light",
+        "overflow": false
+      },
+      {
+        "page": "add-expense",
+        "width": 1440,
+        "theme": "light",
+        "overflow": false
+      },
+      {
+        "page": "dashboard",
+        "width": 1440,
+        "theme": "light",
+        "overflow": false
+      },
+      {
+        "page": "analytics",
+        "width": 1440,
+        "theme": "light",
+        "overflow": false
+      },
+      {
+        "page": "settings",
+        "width": 1440,
+        "theme": "light",
+        "overflow": false
+      }
+    ],
+    "production_before": {
+      "sha256": "9402c61bc8d2f4ea70065e837d2ef50e783a6c97d93c5a1631b1a877c50ffc59",
+      "counts": {
+        "expenses": 0,
+        "settings": 1,
+        "stipends": 0,
+        "subscriptions": 0,
+        "expense_refunds": 0,
+        "savings_transactions": 0,
+        "subscription_occurrences": 0
+      }
+    },
+    "production_after": {
+      "sha256": "9402c61bc8d2f4ea70065e837d2ef50e783a6c97d93c5a1631b1a877c50ffc59",
+      "counts": {
+        "expenses": 0,
+        "settings": 1,
+        "stipends": 0,
+        "subscriptions": 0,
+        "expense_refunds": 0,
+        "savings_transactions": 0,
+        "subscription_occurrences": 0
+      }
+    },
+    "main_calendar_future_month_verified": "2026-12",
+    "qa_calendar_future_month_verified": "2027-04",
+    "new_category_saved_in_qa": {
+      "category": "Transport",
+      "subcategory": "Metro",
+      "amount": "45.00"
+    },
+    "side_income": "not changed; allocation still unfinalized"
+  },
+  "subscription_billing_update": {
+    "backend_tests_passed": 45,
+    "frontend_tests_passed": 4,
+    "migration": "0002",
+    "backup_versions_supported": [
+      1,
+      2
+    ],
+    "export_backup_version": 2,
+    "layout_checks": [
+      {
+        "width": 375,
+        "paid": false,
+        "overflow": false,
+        "withinViewport": true
+      },
+      {
+        "width": 375,
+        "paid": true,
+        "overflow": false,
+        "withinViewport": true
+      },
+      {
+        "width": 768,
+        "paid": false,
+        "overflow": false,
+        "withinViewport": true
+      },
+      {
+        "width": 768,
+        "paid": true,
+        "overflow": false,
+        "withinViewport": true
+      },
+      {
+        "width": 1440,
+        "paid": false,
+        "overflow": false,
+        "withinViewport": true
+      },
+      {
+        "width": 1440,
+        "paid": true,
+        "overflow": false,
+        "withinViewport": true
+      }
+    ],
+    "production_before": {
+      "sha256": "cd69e096a7dc9df3b265c282724945486a6e34d0093f4d7b15ce3b14a672720c",
+      "counts": {
+        "expenses": 0,
+        "settings": 1,
+        "stipends": 1,
+        "subscriptions": 0,
+        "expense_refunds": 0,
+        "savings_transactions": 0,
+        "subscription_occurrences": 0
+      }
+    },
+    "production_after": {
+      "sha256": "cd69e096a7dc9df3b265c282724945486a6e34d0093f4d7b15ce3b14a672720c",
+      "counts": {
+        "expenses": 0,
+        "settings": 1,
+        "stipends": 1,
+        "subscriptions": 0,
+        "expense_refunds": 0,
+        "savings_transactions": 0,
+        "subscription_occurrences": 0
+      }
+    },
+    "fingerprint_note": "New first_billing_date column excluded when comparing existing fields.",
+    "ui_scenarios": [
+      "Upcoming due November 22 creates no expense on November 1; expense appears November 22 with next December 22.",
+      "Paid November 5 recorded on actual date; next date independently set to November 22."
+    ]
+  }
+}
