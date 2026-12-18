@@ -621,6 +621,7 @@ def trip_summary(db, trip):
     savings_total = sum((r["amount"] for r in savings), ZERO)
     savings_net = savings_total
     net_total = regular_net + savings_net
+    total_spent = regular_total + savings_total
     remaining = trip.budget - net_total if trip.budget is not None else None
 
     categories = {}
@@ -644,6 +645,8 @@ def trip_summary(db, trip):
         "net_regular_spending": regular_net,
         "net_savings_funded_spending": savings_net,
         "net_trip_cost": net_total,
+        "actual_cost": net_total,
+        "total_spent": total_spent,
         "budget_remaining": remaining,
         "over_budget_amount": -remaining if remaining is not None and remaining < 0 else ZERO,
         "linked_record_count": linked_count,

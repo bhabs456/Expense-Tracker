@@ -194,6 +194,8 @@ export interface Trip extends TripInput {
   net_regular_spending: Money;
   net_savings_funded_spending: Money;
   net_trip_cost: Money;
+  actual_cost: Money;
+  total_spent: Money;
   budget_remaining: Money | null;
   over_budget_amount: Money;
   linked_record_count: number;
