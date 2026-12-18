@@ -1,0 +1,149 @@
+Personal Expense Tracker — Requirements 1–66
+Here are all 66 questions, selected choices, and finalized answers from Rounds 1–22 of our project planning.
+Round 1 — Dashboard
+No.	Question	Selected answer
+1	What should the dashboard display?	Monthly budget, monthly spending, remaining balance, today's spending, savings goals, and accumulated savings
+2	What additional dashboard information should appear?	Five recent expenses and a category-wise spending chart
+3	Which month should the dashboard open by default?	Current month, with an option to view previous months
+
+Round 2 — Expense Entry
+No.	Question	Selected answer
+4	How should multiple expenses be entered?	Batch entry using Add Another and Save All
+5	Should saved expenses be editable and deletable?	Yes, allow editing and deletion with confirmation
+6	How should savings-funded purchases be entered?	Both through a separate Savings form and a Paid from Savings option
+
+Round 3 — Savings and Stipends
+No.	Question	Selected answer
+7	What should the Savings page display?	Accumulated savings, monthly savings history, and savings transaction information
+8	How should stipend receipt be confirmed?	Manually enter and confirm actual amount and received date
+9	What happens when a savings-funded purchase exceeds available savings?	Show a warning and require confirmation, but allow the transaction
+
+Note: Q7 was later refined. Individual savings transactions must appear only on the dedicated Savings Transactions page.
+Round 4 — Calendar and Analytics
+No.	Question	Selected answer
+10	What happens when a calendar date is clicked?	Show daily regular spending total and transactions, with edit/delete
+11	Which analytics charts should be included?	Category pie chart, monthly spending bar chart, and monthly savings bar chart
+12	From which month should expense history begin?	November 2026 onward
+
+Round 5 — Subscriptions
+No.	Question	Selected answer
+13	How should subscription expenses be recorded?	Automatically generate monthly charges when the application is running or opened
+14	Which subscription billing frequencies are supported?	Monthly subscriptions only
+15	What happens when a subscription price changes?	Updated amount applies only to future charges; historical expenses remain unchanged
+
+Round 6 — Appearance
+No.	Question	Selected answer
+16	Which themes should the application support?	Light and dark mode with a toggle
+17	What visual design should be used?	Minimal, clean, professional interface with flat cards and subtle colors
+18	How should sidebar navigation behave?	Expanded by default, with a collapse option
+
+Round 7 — Expense History and Validation
+No.	Question	Selected answer
+19	What should Expense History provide?	Searchable, filterable table with full transaction details
+20	Can expenses be added for past dates?	Yes, allow backdated expenses
+21	What happens if one expense in a batch is invalid?	Validate all entries and save atomically; either all save or none save
+
+Round 8 — Backup, Offline Mode and Settings
+No.	Question	Selected answer
+22	How should database backups be created?	Manual Backup Now action
+23	Should the application work without internet?	Yes, fully offline after initial installation
+24	Which settings should be customizable?	Minimum and stretch savings percentages, default payment method, and theme
+
+Round 9 — Budget and Subscription Edge Cases
+No.	Question	Selected answer
+25	What happens if a stipend has not been received?	Confirmed monthly budget remains ₹0 and displays Stipend Pending
+26	What happens if an automatically generated subscription expense is deleted?	Do not regenerate that deleted billing occurrence
+27	How should subscriptions billed on the 29th, 30th or 31st work in shorter months?	Use the last calendar day of the shorter month
+
+Round 10 — Stipend Allocation and Overspending
+No.	Question	Selected answer
+28	What happens if a stipend is received late?	It still funds the month following its earning month
+29	Can regular expenses exceed the monthly budget?	Yes, show a warning and allow overspending
+30	Should CSV/Excel export be included in V1?	No, defer exports to V2
+
+Round 11 — Subscription Catch-Up and Recovery
+No.	Question	Selected answer
+31	What happens when subscription charges were missed while the app was closed?	Automatically catch up eligible missed charges using original billing dates
+32	Should V1 include notifications?	No notifications in V1
+33	Should users be able to restore a database backup?	Yes, provide Restore from Backup with explicit confirmation
+
+Round 12 — Categories, Dates and Reporting
+No.	Question	Selected answer
+34	Should expense categories be predefined or customizable?	Predefined categories only in V1
+35	What date should a new expense use by default?	Today's date, with past dates allowed
+36	Should monthly reports include savings transaction summaries?	Originally yes, but later superseded: individual savings transactions appear only on their dedicated page
+
+Round 13 — Batch Entry and Pagination
+No.	Question	Selected answer
+37	How should dates work when adding multiple expenses?	Each row defaults to today and can be edited independently
+38	How many records should Expense History display per page?	20 records, with pagination
+39	When should dashboard and analytics data refresh?	Immediately after creating, editing or deleting transactions
+
+Round 14 — Savings Transaction Separation
+No.	Question	Selected answer
+40	Should Savings Transactions have its own sidebar page?	Yes, a dedicated Savings Transactions page
+41	Where should accumulated savings and individual savings entries appear?	Aggregate savings balance and goals may appear on Dashboard and Savings; individual ledger entries only on Savings Transactions
+42	What operations should Savings Transactions support?	Add, edit, delete, search, filter and transaction history
+
+Round 15 — Stipends and Month-End Savings
+No.	Question	Selected answer
+43	Should stipend management have a dedicated page?	Yes, separate Stipends sidebar page
+44	How should monthly savings be finalized?	Automatically at calendar month-end; no manual Close Month action
+45	What happens when a historical expense changes?	Automatically recalculate affected monthly and accumulated savings
+
+Round 16 — Additional Income and Refunds
+No.	Question	Selected answer
+46	How should bonuses and additional income be handled?	Credit directly to accumulated savings, without increasing the stipend-funded monthly budget
+47	How should refunds affect spending?	Reduce the original expense's net amount and recalculate its historical month
+48	Can future-dated expenses be entered?	No, only today or past dates
+
+Round 17 — Savings Sources and Subscription Status
+No.	Question	Selected answer
+49	Which sources should be available when adding money to savings?	Bonus, Gift and Other
+50	How should partial refunds be recorded?	Link refund to the original expense and use its net amount for calculations
+51	What happens when a subscription is paused or canceled?	Stop future charges while preserving historical expenses
+
+Round 18 — Refund Display and Transaction Dates
+No.	Question	Selected answer
+52	How should refunds appear in Expense History?	Show original amount, refunded amount and net amount
+53	From when should subscription charges be generated?	Only from the subscription tracking start date, never before November 1, 2026
+54	Which date should savings ledger transactions use?	Actual transaction date, default today, past dates allowed
+
+Round 19 — Refund Limits, Savings Balances and Restore
+No.	Question	Selected answer
+55	What happens if refunds exceed the original expense amount?	Reject the refund
+56	Should Savings Transactions show a running balance?	Yes, show the balance after each transaction
+57	What should happen before restoring a backup?	Create a safety backup of the current database, then replace it after confirmation
+
+Round 20 — Subscription First Payment and Data Safety
+No.	Question	Selected answer
+58	How should the first subscription payment be handled when First payment already made is checked?	Record the initial expense once unless it is already recorded
+59	What happens when a subscription is deleted?	Preserve all historical expenses
+60	Should the app warn before leaving an unsaved expense form?	Yes, show a confirmation warning
+
+Round 21 — Savings and Budget Warnings
+No.	Question	Selected answer
+61	Should accumulated savings include current-month projected savings?	No, display projected savings separately
+62	What happens when a savings transaction is backdated?	Recalculate historical running balances and the current accumulated balance
+63	When should monthly budget warnings appear?	At 80% and 100% of the monthly budget
+
+Round 22 — Subscription Billing and Opening Savings
+No.	Question	Selected answer
+64	How should a subscription's billing day be determined?	Use the subscription creation date as its monthly billing day
+65	What should the opening accumulated savings balance be?	₹0, calculated from November 2026 onward
+66	What happens when a paused subscription resumes?	Continue on its original billing day and skip charges for the paused period
+
+
+Final summary
+Requirements listed
+66
+
+Rounds covered
+22
+
+Total finalized
+75
+
+
+
+Important: These are the finalized selected answers, not every alternative option that appeared in the original questionnaires. Where a later decision replaced an earlier one, I've indicated the final rule so your development agent can implement the correct behavior.

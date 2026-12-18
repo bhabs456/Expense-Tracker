@@ -1,225 +1,236 @@
 # Paisa — Personal Expense Tracker
 
-A local-first personal expense tracker with a Next.js frontend, FastAPI backend, and PostgreSQL database. Run the complete application on your own computer with Docker Compose. No bank credentials, account registration, cloud service, or runtime internet connection is required.
+A private local application built from the finalized 75 decisions, with subsequent user-requested refinements. Subscription billing was updated on 31 October 2026 to fixed 30-day cycles; this replaces the earlier calendar-month billing decisions. Next.js App Router, TypeScript, Tailwind CSS and Recharts; FastAPI and SQLAlchemy; PostgreSQL in Docker Compose. There is no login, bank integration, cloud service, external font, or runtime internet dependency.
 
-## Features
+## Start the complete application
 
-- Ten pages: Dashboard, Add Expense, Calendar, Analytics, Savings, Savings Transactions, Subscriptions, Stipends, Expense History, Settings.
-- Stipend-funded monthly budgets: a confirmed receipt funds the month after its earning month using the actual amount received.
-- Atomic expense batches, duplicate warnings, edits, linked refunds, and confirmation before deleting expenses and refunds.
-- A separate savings ledger with credits, debits, historical balances, and recalculation after backdated changes.
-- Subscription renewals at 1-, 3-, 6-, 9-, or 12-month intervals from an explicit next payment date, selectable actual paid date, catch-up processing, pause/resume, and occurrence tombstones preventing deleted charges from reappearing.
-- Search, combined filters and pagination; Indian rupee formatting; interactive Recharts analytics.
-- Monday–Sunday spending on the dashboard and in analytics, including full weeks that cross month boundaries.
-- Weekly automatic JSON backups, manual downloads, and a safety backup before restore.
-- Light/dark themes, responsive floating navigation, mobile drawer, keyboard-accessible date picker, and reduced-motion support.
-
-Regular spending and savings-funded transactions remain separate throughout the application. Money uses Python Decimal and PostgreSQL NUMERIC, with exact decimal strings in backups.
-
-## Requirements
-
-- Docker Desktop or Docker Engine with Docker Compose.
-- Internet access for the initial image/dependency downloads. Once images are built, normal operation is local/offline.
-
-## Quick start
+Install Docker Desktop and start its engine. From this project folder:
 
 ```sh
-git clone https://github.com/bhabs456/Expense-Tracker.git
-cd Expense-Tracker
+cd /Users/bhabanishankarpanda/Projects/Python/expense-tracker
 docker compose up -d --build
 ```
 
-Open:
-
-| Service | Local address |
-| --- | --- |
-| Application | http://localhost:3030 |
-| API documentation | http://localhost:8080/docs |
-| API health | http://localhost:8080/api/v1/health |
-| PostgreSQL host port | localhost:55432 |
-
-All published ports bind to loopback. The frontend proxies `/api/v1/*` requests to FastAPI through Docker's private network. The Compose database username/password are local development defaults, not financial credentials. Keep this deployment on your own computer; multi-user authentication and public hosting are outside its scope.
-
-Later starts:
+The first build downloads open-source dependencies and container images. Later starts work offline with the installed images:
 
 ```sh
 docker compose up -d
-docker compose ps
-docker compose logs --tail=50 backend frontend
 ```
 
-Stop while preserving records:
+- App: http://localhost:3030
+- Backend API documentation: http://localhost:8080/docs
+- Database: `localhost:55432` (container port 5432)
+- Health: http://localhost:8080/api/v1/health
+
+The frontend can be exposed on the local network using `FRONTEND_BIND_ADDRESS`; backend and database ports remain bound to loopback. The database password in Compose is solely a local development value, not a financial credential.
+
+This computer is currently configured to expose the frontend on the Wi-Fi network through `FRONTEND_BIND_ADDRESS=0.0.0.0`. Open `http://<this-computer-ip>:3030` on another device connected to the same Wi-Fi network. Do not use `0.0.0.0` as the address in a browser; it is the binding interface, not the address to open. The backend and PostgreSQL remain unavailable outside this computer.
 
 ```sh
+docker compose ps
+docker compose logs --tail=50 backend frontend
 docker compose stop
 ```
 
-`docker compose down` also preserves the database volume. **Do not run `docker compose down -v` unless you intentionally want to erase the database.** Download a backup from Settings before maintenance.
+Stopping preserves your records. `docker compose down` also preserves the database volume. **Do not use `docker compose down -v` unless you intentionally want to erase the database.** Use Settings → Backup now before maintenance.
 
-If a host port is occupied, change its left-hand value in `compose.yaml`; keep internal service addresses unchanged.
-
-## Development, test, and production workflow
-
-Production is the `main` branch. New work moves through pull requests in this order:
-
-```text
-feature/name → dev → test → main
-```
-
-You manually review and merge each pull request. Do not push directly to `main`. The three environments have separate Docker Compose project names, PostgreSQL volumes and backup folders, so test data cannot affect your real financial records.
-
-| Environment | Branch | App | API docs | PostgreSQL host port | Visible label |
-| --- | --- | --- | --- | --- | --- |
-| Production | `main` | http://localhost:3030 | http://localhost:8080/docs | `55432` | None |
-| Development | `dev` | http://localhost:3031 | http://localhost:8081/docs | `55433` | DEVELOPMENT |
-| Test | `test` | http://localhost:3032 | http://localhost:8082/docs | `55434` | TEST ENVIRONMENT |
-
-First, create private local environment files from the committed templates:
-
-```sh
-cp env/production.env.example env/production.env
-cp env/development.env.example env/development.env
-cp env/test.env.example env/test.env
-```
-
-Start exactly one environment with its matching branch checked out:
-
-```sh
-# Production (main branch)
-docker compose --env-file env/production.env up -d --build
-
-# Development (dev branch)
-docker compose --env-file env/development.env up -d --build
-
-# Test (test branch)
-docker compose --env-file env/test.env up -d --build
-```
-
-The `COMPOSE_PROJECT_NAME` in each file keeps the containers and database volumes separate. Stop a specific environment with its same environment file:
-
-```sh
-docker compose --env-file env/development.env stop
-```
-
-Never use your production backup or database volume in development or test. Development and test are intentionally empty until you add safe sample data.
+Port 55432 avoids the existing PostgreSQL server on this laptop at port 5432. If a port is occupied, change its left-hand host port in `compose.yaml`; internal service addresses remain unchanged.
 
 ## First use
 
-Tracking starts on **1 November 2026**, with zero opening savings. Transactions cannot precede tracking start or be future-dated. Calendar validation and billing use Asia/Kolkata time.
+Tracking starts **1 November 2026**, with zero opening savings. As of 30 October 2026, expense entry is intentionally disabled because transactions cannot be dated before tracking starts or in the future. You can configure preferences, add the October stipend, and set up future subscriptions now. The restriction expires automatically using Asia/Kolkata time.
 
-1. Add a stipend with its earning month, expected amount and actual receipt details. Confirm only when received. An October 2026 earning month funds November 2026, even when received late; pending receipts contribute nothing.
-2. Add regular expenses in a batch. Select savings funding for savings-funded purchases, or create a debit in Savings Transactions. Add bonuses/gifts as credits in that ledger.
-3. Set up subscriptions with the next payment date. Choose Not paid yet to begin charging on that date, then at the selected interval. Choose Already paid to record or link the payment on its actual date. The next date defaults to one interval after that payment and can be adjusted.
-4. Adjust savings goals, default payment method and theme in Settings.
-5. Download backups regularly and keep them somewhere safe on your device.
+1. Open Stipends → Add stipend. Select earning month October 2026, enter the expected amount, then enter the actual amount and received date and confirm only when received.
+2. That confirmed October receipt funds November, even if received late. Pending receipts contribute ₹0.
+3. From November 1, enter one or more expenses through Add Expense → Add another → Save all expenses.
+4. For savings-funded purchases, check Paid from savings or use Savings Transactions → Add transaction → Debit. Add bonuses or gifts as credits there.
+5. Add a subscription and choose its next payment date. Not paid yet records the first charge when that date arrives, then every 30 days. Already paid lets you choose the actual payment date (default today) and an editable next payment date (default payment date + 30 days). Matching paid expenses require explicit selection to avoid duplicates.
+6. Create a manual backup in Settings regularly.
 
-Completed-month savings become available on the first day of the next month. Current-month projected savings are shown separately. Later refunds recalculate the original expense month. Backdated changes recalculate balances from source records. Negative historical savings balances require explicit confirmation.
+There is no seeded personal financial data. Category and payment choices are predefined; see `backend/app/catalog.py`. The precise category taxonomy was not specified in the requirements, so the implementation supplies common categories with subcategories, plus Bonus/Gift/Other credit sources.
 
-The subscription processor catches up at startup and every 60 seconds; the frontend also requests processing when opened. Paused periods stay skipped, and deleting a generated expense retains an occurrence tombstone. Deleting a subscription preserves historical expenses.
+## Financial behavior
 
-Adding a subscription does not itself create an expense. Example: add an unpaid YouTube Premium subscription on 1 November with the next payment due on 22 November. Expenses are recorded on 22 November, 22 December and 21 January, every 30 days. Already paid records the initial expense on your selected actual payment date, defaulting to today. Due charges catch up when the app runs; this only tracks expenses and does not pay providers.
+- Money is calculated with Python Decimal and stored as PostgreSQL NUMERIC(14,2). API input rejects more than two decimal places. JSON backups preserve money as exact strings.
+- A confirmed stipend's **earning month + one month** determines the funded budget. Receipt date never changes allocation.
+- Net regular spending is original expense minus all linked refunds. A later refund recalculates the original expense's month.
+- Completed monthly savings are budget minus net regular spending. They become available on the first day of the next month.
+- Accumulated savings are all completed monthly savings since November 2026, plus ledger credits minus ledger debits. Current-month projected savings are separate.
+- Savings ledger running balances include only completed monthly savings available by the transaction date. Same-day entries are ordered by record ID. Filters retain each entry's full historical running balance.
+- Backdated edits, deletions, stipend changes and refunds recalculate from source records; there are no cached manual balances to become stale.
+- Regular overspending is allowed, with warnings at 80% and 100%. Savings changes that produce negative historical balances require explicit confirmation and are allowed after confirmation.
+- Savings-funded purchases and credits never appear in regular history, calendar, recent expenses or regular spending analytics.
+- Every expense batch is atomic. Possible duplicates use date, amount, category and payment method; a warning allows explicit override.
+- Expense deletion asks for confirmation and explicitly warns about deleting linked refunds.
 
-Migration `0002` adds `first_billing_date` while retaining existing subscriptions' previous start-date + 30-day schedules. Migration `0004` adds an editable **One billing cycle** option. Turning it off resumes future renewals at the selected interval and keeps previously skipped dates skipped. Migration `0005` adds 1-, 3-, 6-, 9-, and 12-month intervals using 30 days per month. Existing plans keep their 30-day interval. New backups use version 5 to preserve the interval. Versions 1–4 remain restorable.
+## Subscriptions
+
+Adding a subscription does not itself create an expense. With **Not paid yet**, choose the first upcoming payment date. For example, add YouTube Premium on 1 November with its next payment on 22 November: no expense on 1 November, then charges on 22 November, 22 December and 21 January, every 30 days.
+
+With **Already paid**, choose the actual payment date (defaults to today). The next payment defaults to that date + 30 days and can be edited during setup to match an existing provider's schedule. The initial expense uses the selected actual payment date, not the date the subscription is entered into the app. Future paid dates are blocked. Upcoming unpaid dates must be today or later. A charge due today is recorded immediately, once.
+
+The backend catches up due charges at startup/every 60 seconds, and the frontend also requests processing when opened. There is no charge while the app is stopped; due occurrences are dated correctly when processing resumes. Unique occurrences and deletion tombstones prevent duplicates. Pause/resume skips paused occurrences and retains the schedule anchor. Price changes affect future charges only; deleting a subscription preserves historical expenses.
+
+Migration `0002` adds the explicit first scheduled charge date. Existing subscriptions retain their prior start-date + 30-day schedule and recorded history. The old billing_day field remains for compatibility and does not drive billing. New backups use format version 2; version-1 backups remain restorable with their original schedules. No existing financial records are deleted or reset by this upgrade.
 
 ## Backup and restore
 
-Settings → Backup now downloads all records as JSON. Restore requires a supported backup, typed confirmation, and a safety backup of current data before replacement.
+Settings → Backup now downloads a versioned JSON snapshot and saves a local copy in `backups/`. The optional backup metadata table is omitted; the local files themselves form the backup list.
 
-The backend saves an automatic backup every Sunday at 5:00 PM India time. If the app was off, it makes one catch-up backup for the latest missed Sunday when it starts. The date in `auto-YYYY-MM-DD.json` identifies the scheduled Sunday. The backup itself records its actual creation time. Settings → Local backup files lists automatic, manual, and safety backups for download.
+The backend saves an automatic JSON backup every Sunday at 5:00 PM India time while it is running. If the app was off, the backend makes one backup for the most recent missed Sunday when it starts. The date in `auto-YYYY-MM-DD.json` identifies the scheduled Sunday, and the file records the actual creation time. Automatic files are kept alongside manual and safety copies and are downloadable in Settings → Local backup files. Backups stay on the same device unless you copy them elsewhere.
 
-Backups are stored in the project's `backups/` folder, which is excluded from Git. Database records live in Docker's persistent PostgreSQL volume.
+Restore requires selecting a JSON file, typing `RESTORE`, and accepting a replacement warning. Before changing any live records, the backend:
 
-Never commit backups, database files, private environment files, or personal financial data. This repository includes application code and tests only; no personal or QA records are seeded.
+1. Validates the format, schema version, complete table set, fields, monetary precision, dates, categories, references, refund limits, occurrence links, uniqueness and constraints in a disposable database.
+2. Writes a safety snapshot of the current records to `backups/safety-*.json`, flushes it to disk, and confirms that write succeeded.
+3. Replaces the records in one PostgreSQL transaction and repairs ID sequences.
 
-## Architecture
+An invalid file or failed safety-backup write leaves live records unchanged. Safety files are downloadable from Settings. They include the prior settings, refunds and subscription tombstones. Backups contain private financial data; store them appropriately. Schema version 1 backups are supported, with a 20 MB restore limit. This is a logical application backup, not a replacement for an independently stored copy.
+
+## Frontend structure
 
 ```text
-Browser → Next.js :3000 → /api/v1 proxy → FastAPI :8000 → PostgreSQL
-                                            └────────→ local backups/
+frontend/
+  src/
+    app/
+      (workspace)/      # ten lightweight routes + shared layout/error/loading
+      api/v1/[...path]/ # server-only local API proxy
+      layout.tsx
+      page.tsx          # redirects to /dashboard
+      not-found.tsx
+      globals.css       # Tailwind and shared design tokens
+    modules/
+      dashboard/
+      expenses/         # batch entry + regular history + refund editors
+      calendar/
+      analytics/
+      savings/
+      savings-transactions/
+      subscriptions/
+      stipends/
+      settings/
+    components/
+      ui/               # fields, dialogs, cards, empty/error/loading states
+      shared/           # forms, charts, filters and pagination
+      layouts/          # shell, sidebar and workspace context
+    hooks/              # resources, confirmations, unsaved-change protection
+    services/           # typed API client
+    types/              # shared financial/API contracts
+    constants/
+    utils/
 ```
 
-- `frontend/src/app`: App Router pages, shared layout, API proxy.
-- `frontend/src/modules`: feature components and API services.
-- `frontend/src/components`: shared inputs, charts, dialogs and navigation.
-- `frontend/src/styles`: lightweight interaction, calendar and glass navigation styles.
-- `backend/app`: API routes, schemas, models, financial calculations and backups.
-- `backend/migrations`: Alembic schema migrations.
-- `backend/tests`, `frontend/tests`: focused regression tests.
-- `compose.yaml`: frontend, backend and PostgreSQL services.
+Each feature has focused components, API services and a public `index.ts`. Shared financial contracts intentionally live in `src/types` to avoid duplicating types across pages. No placeholder auth, notification, user management or empty module folders are included. Route files and layouts are Server Components; interactive feature components are Client Components. Imports use `@/` aliases. No explicit `any` types are used. Dependencies are pinned and locked.
 
-No external fonts, large decorative assets or heavy animation libraries are required.
+Unsaved expense batches warn on sidebar navigation and tab closure. Browser back/forward is additionally protected where the browser supports the Navigation API; browsers without it still have the sidebar and tab-close protections.
 
-## Local development
+## Local development without containerizing the application servers
 
-Start PostgreSQL first:
+The default setup runs **frontend, backend and database in Docker**. For source editing, optionally run just PostgreSQL in Docker and both application servers locally. Stop the app containers first so the ports are free:
 
 ```sh
+docker compose stop frontend backend
 docker compose up -d db
-```
-
-Backend (Python 3.14 is used by the container):
-
-```sh
-cd backend
 python3 -m venv .venv
-source .venv/bin/activate
-pip install -r requirements.txt
-alembic upgrade head
-uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
+.venv/bin/pip install -r backend/requirements.txt
+cd backend
+../.venv/bin/alembic upgrade head
+../.venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload
 ```
 
-Frontend (Node.js 24 is used by the container), in another terminal:
+In a second terminal:
 
 ```sh
-cd frontend
+cd /Users/bhabanishankarpanda/Projects/Python/expense-tracker/frontend
 npm ci
 cp .env.example .env.local
 npm run dev
 ```
 
-`DATABASE_URL` defaults to the local Compose database at port 55432. `BACKUP_DIR` controls local backup storage. `API_URL` is server-only, defaults to http://127.0.0.1:8000, and is set to http://backend:8000 in Compose. If macOS file watching fails, use `npm run dev -- --webpack` or build and run with `npm start`.
+Verified with Node 24 and Python 3.14. `DATABASE_URL` defaults to the Compose database at localhost:55432. `BACKUP_DIR` defaults to the backend's `backups/` folder in this development mode. The Docker backend always uses the project's mounted `backups/` directory. `API_URL` is server-only and defaults to http://127.0.0.1:8000; Compose sets http://backend:8000. The local production command `npm start` also binds only to loopback. Docker uses `npm run start:container` inside its isolated network.
 
-## Tests
+If macOS file watching fails in Turbopack, use `npm run dev -- --webpack`, or run `npm run build` followed by `npm start` without file watching.
 
-With Docker services running:
+## Tests and validation
+
+From the project root, with Docker services running:
 
 ```sh
-# Disposable SQLite database per test
+# Disposable SQLite database per test, inside the backend container
 docker compose exec -T backend python -m pytest -q
 
-# Optional PostgreSQL regression tests: create the disposable database once
+# Optional: same suite against a disposable PostgreSQL database
+# Create once; do not use the live tracker database for this test suite.
 docker compose exec -T db createdb -U tracker tracker_test
 docker compose exec -T -e TEST_DATABASE_URL=postgresql+psycopg://tracker:tracker@db:5432/tracker_test backend python -m pytest -q
 ```
 
-The test suite refuses PostgreSQL databases whose names do not end in `_test`. Tests recreate tables in that database; never use the live database as a test target.
+The test suite refuses a PostgreSQL test URL unless its database name ends in `_test`. Each test creates and removes tables there. The real `tracker` database is never a test target.
+
+Frontend checks:
 
 ```sh
 cd frontend
 npm ci
-npm test
 npm run typecheck
-npm run format:check
 npm run build
+npm run format:check
 ```
 
-Latest local checks: 47 backend tests and four frontend tests passed, along with type checking, formatting and production build. Browser checks covered all ten pages at eight widths in both themes. Native confirmation branches, assistive-technology coverage and cross-browser checks still need further verification; this is not a claim of exhaustive accessibility certification.
+33 backend tests cover stipend allocation, pending receipts, exact-decimal refunds, excessive refunds, deletion confirmation, atomic batches, duplicates, savings separation, backdated balances, current-month exclusion, negative-balance confirmation, filters, future dates, month-end/leap-year billing, pause/resume, price changes, first-payment matching, cancellation, restore validation/safety failure/ID sequences, tombstone preservation, pagination, concurrency, budget thresholds and origin/host protection.
 
-## Schema changes
+See `docs/verification.md` for executed checks and the browser-testing limitation, and `docs/requirements-matrix.md` for the decision-to-implementation map.
 
-The backend container runs `alembic upgrade head` before starting the API. Add a new migration for future schema changes rather than editing an already applied migration. Backup format versioning is independent of database migration versioning.
+## Updating the schema
 
-## Scope
+Alembic owns schema changes. The initial migration is self-contained. Add a new revision for future changes; do not edit an already applied revision. The backend container runs `alembic upgrade head` before starting FastAPI. Backup format versioning is independent of Alembic and must be updated if exported records change.
 
-This application is designed for one person on one local computer. Cloud sync, bank integration, authentication, multiple users, CSV/Excel export and advanced forecasting are outside the current scope.
+## V2 exclusions
 
-## Latest UI and savings behavior
+CSV/Excel export, notifications, bank synchronization, cloud sync, authentication, multiple users and advanced forecasting are deliberately excluded from V1.
 
-- V1.1 defines 11 fixed categories and 42 subcategories. New expense and subscription entries require an approved pair.
-- Savings goals are targets, not upfront deductions. The entire monthly budget left after regular spending becomes available savings after month-end, counted once. It does not increase the next month's spending budget. The Savings page shows completed monthly savings, direct credits and savings-funded purchases separately.
-- Calendar supports browsing future months from the tracking start; future-dated expense entry stays blocked. Dashboard/Analytics reporting selectors remain bounded to the current month.
-- Dropdown arrows and collapsed navigation controls have consistent spacing. Visible scrollbars are hidden while page, table and dialog scrolling remain available. Native smooth scrolling respects reduced-motion preferences.
-- Shared editor keyboard focus stays inside the modal, including when initially pressing Shift+Tab.
-- Side-income allocation into the regular spending budget is not yet implemented; direct savings ledger credits are unchanged.
+## Lightweight UI design
 
-Migration `0003` applies deterministic V1.1 mappings and writes the original and proposed classifications to `taxonomy_v11_audit`. Ambiguous legacy pairs stay available for manual review. Take a PostgreSQL backup before upgrading. Docker host ports default to 3030 for the app and 8080 for the API. Override them with `FRONTEND_PORT` and `BACKEND_PORT` in the project’s local `.env` file.
+All ten pages share navy and purple light/dark design tokens, rounded cards, subtle shadows and static gradients. Tailwind supplies hover, pressed and focus transitions. Savings progress and Recharts use short transitions and respect reduced-motion preferences. Navigation remains collapsible with accessible icon-only labels and scroll support on short displays. Typography uses local system fonts; no decorative downloads or animation libraries are required. Both themes were checked across all ten pages at desktop (1440px), tablet (768px) and mobile (390px) widths.
+
+The latest playful design adds feature-colored headers, multicolor cards and small CSS/Lucide illustrations. Brief sliding entrances, staggered cards, sidebar transitions and dialog reveals live in `frontend/src/styles/motion.css`. They run only on entry or interaction and are disabled for reduced-motion preferences.
+
+Numeric entry fields use `0` placeholders instead of inserting a new zero. Date/month inputs share a styled calendar that opens from anywhere in the field on click, fits within the screen, and preserves the original date validation. Alt+Down opens keyboard selection; arrow keys navigate options and Escape dismisses the picker.
+
+Calendar fields now open only on click or keyboard activation. Hover provides visual highlighting without opening or closing the popup.
+
+## Money entry, notifications and floating navigation
+
+Amount fields group digits using the Indian system as you type: `125000.50` displays `1,25,000.50`. Decimal digits are preserved exactly, and the API receives unformatted numeric strings. Custom validation retains minimum/maximum limits after changing from native number inputs. `npm test` in the frontend runs the two focused grouping and validation tests.
+
+INR means Indian rupee; the top bar now displays **₹ Rupees** with an explanatory title. The floating top bar contains the current page, quick-add action, expense history, currency, theme toggle and avatar. All ten pages remain in the collapsible sidebar. Only the navbar and sidebar use backdrop blur, with opaque fallbacks and reduced-transparency support.
+
+Transient success/error/info/warning notifications dismiss after five seconds and can be closed manually. Required field validation and explicit destructive/financial confirmations still require user action. Notifications have icons, accessible status/alert roles and a five-second progress indicator. Error-state retry buttons remain available after the alert disappears.
+
+On mobile (760px and below), navigation uses a hamburger-triggered sliding drawer rather than a permanent sidebar rail. It closes on page selection, outside tap or Escape, traps keyboard focus while open, and restores focus when closed. Desktop/tablet retain the collapsible sidebar. Final responsive checks covered all ten pages in both themes at 320, 390, 768 and 1440 pixels.
+
+## Frontend quality audit
+
+See [FRONTEND_TEST_REPORT.md](FRONTEND_TEST_REPORT.md) for the 31 October 2026 audit, fixes, regression results and remaining verification gaps. Testing used an isolated database; the live database fingerprint was unchanged.
+
+## Month-end savings and category update — 1 November 2026
+
+Savings goals are guidance, not upfront deductions. The entire monthly stipend budget remaining after net regular spending becomes available savings after month-end (on the first day of the following month). This includes amounts above the savings aim and is counted once. Available savings never increases the next month's spending budget. Savings-funded purchases affect only the separate savings balance; backdated changes and refunds recalculate the original month.
+
+The Savings page distinguishes the current projection from available savings and shows the breakdown: completed monthly savings + direct savings credits − savings-funded purchases. The balance is derived from source records, avoiding duplicate automatic transfer entries.
+
+Transport now includes Metro. Food & Drinks offers Groceries and Food & Drinks. Older Meals/Snacks/Drinks values are mapped to Food & Drinks when saved or restored; existing stored history is not bulk-rewritten.
+
+The Calendar page can browse future months from November 2026 onward. Future-dated expense entry remains blocked. Dashboard and Analytics reporting month selectors retain their current-month limit.
+
+Side-income allocation into the regular budget has not been finalized or implemented. Existing direct credits to the savings ledger are unchanged.
+
+Validation for this update: 38 backend tests and four frontend tests passed, plus TypeScript checking, formatting and Docker production builds. Browser checks verified a saved Metro record, older food-entry editing, future-month/day browsing, and 36 responsive/theme samples across the updated pages. Financial UI tests used an isolated QA database.
+
+## Backend host-port conflict
+
+The Docker backend host port defaults to 8080. It can be overridden with `BACKEND_PORT` in the project-root `.env` file without changing the container's internal API port 8000. This computer is configured with `BACKEND_PORT=8080`, so API documentation is at http://127.0.0.1:8080/docs. After changing it, run `docker compose up -d backend frontend` to recreate the saved port mapping. The frontend remains at http://localhost:3030, and PostgreSQL remains at port 55432. The local `.env` file is not committed. Native development instructions above still use a separate backend on port 8000.
+
+## Frontend host port
+
+The Docker frontend defaults to host port 3030. Set `FRONTEND_PORT` in the project-root `.env` file to override it, then run `docker compose up -d frontend`. Set `FRONTEND_BIND_ADDRESS=0.0.0.0` to make the frontend reachable from other devices on the local network, or `127.0.0.1` to keep it local to this computer. On this computer `FRONTEND_PORT=3030` and `FRONTEND_BIND_ADDRESS=0.0.0.0` are saved. Open http://localhost:3030 locally or `http://<this-computer-ip>:3030` from another device on the same network. Its backend remains on port 8080 and PostgreSQL on port 55432. Inside Docker, the frontend still listens on 3000 and the backend on 8000. Native `npm run dev` uses Next.js's default port 3000 unless explicitly overridden. The app uses its same-origin API proxy, so changing the Docker frontend host port does not require exposing the backend more broadly.
