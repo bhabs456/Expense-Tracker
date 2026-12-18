@@ -123,6 +123,56 @@ def test_invalid_trip_id_is_rejected(client):
     assert response.status_code == 404
 
 
+def test_duplicate_savings_debits_require_confirmation(client):
+    trip_id = client.post("/api/v1/trips", json=trip_payload()).json()["id"]
+    payload = {
+        "amount": "125.50",
+        "date": "2027-03-11",
+        "category": "Food & Drinks",
+        "subcategory": "Restaurants & Cafés",
+        "payment_method": "UPI",
+        "notes": "Duplicate savings debit",
+        "type": "debit",
+        "trip_id": trip_id,
+        "confirm_negative_savings": True,
+    }
+    first = client.post("/api/v1/savings/transactions", json=payload)
+    assert first.status_code == 201
+    duplicate = client.post("/api/v1/savings/transactions", json=payload)
+    assert duplicate.status_code == 409
+    assert duplicate.json()["detail"]["code"] == "duplicates"
+    confirmed = client.post(
+        "/api/v1/savings/transactions",
+        json={**payload, "confirm_duplicates": True},
+    )
+    assert confirmed.status_code == 201
+
+
+def test_batch_savings_debits_require_confirmation(client):
+    trip_id = client.post("/api/v1/trips", json=trip_payload()).json()["id"]
+    row = {
+        "amount": "75.25",
+        "date": "2027-03-11",
+        "category": "Food & Drinks",
+        "subcategory": "Restaurants & Cafés",
+        "payment_method": "UPI",
+        "notes": "Batch duplicate",
+        "trip_id": trip_id,
+        "savings_funded": True,
+    }
+    first = client.post(
+        "/api/v1/expenses/batch",
+        json={"items": [row], "confirm_negative_savings": True},
+    )
+    assert first.status_code == 201
+    duplicate = client.post(
+        "/api/v1/expenses/batch",
+        json={"items": [row], "confirm_negative_savings": True},
+    )
+    assert duplicate.status_code == 409
+    assert duplicate.json()["detail"]["code"] == "duplicates"
+
+
 def test_trip_backup_restore_preserves_trip_pins(client):
     trip_id = client.post("/api/v1/trips", json=trip_payload()).json()["id"]
     expense = client.post(

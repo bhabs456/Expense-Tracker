@@ -45,6 +45,7 @@ class BatchIn(Strict):
 
 class SavingsIn(ExpenseIn):
     type: Literal["credit", "debit"]
+    confirm_duplicates: bool = False
     confirm_negative_savings: bool = False
 
 
