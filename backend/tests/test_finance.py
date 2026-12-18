@@ -740,7 +740,7 @@ def test_legacy_backup_retains_explicit_billing_schedule(client, clock, version)
         "first_billing_date": "2026-11-22", "payment_method": "UPI",
     }), 201)
     backup = ok(client.post(P + "/backups"))
-    assert backup["version"] == 5
+    assert backup["version"] == 6
     backup["version"] = version
     subscription = backup["tables"]["subscriptions"][0]
     subscription.pop("billing_months")

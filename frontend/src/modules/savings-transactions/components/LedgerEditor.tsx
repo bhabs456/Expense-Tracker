@@ -12,6 +12,7 @@ import type {
   TransactionType,
 } from "@/types/finance";
 import { ledgerService } from "../services/ledgerService";
+import { useSearchParams } from "next/navigation";
 export function LedgerEditor({
   transaction,
   onClose,
@@ -19,6 +20,9 @@ export function LedgerEditor({
   transaction?: SavingsTransaction;
   onClose: () => void;
 }) {
+  const searchParams = useSearchParams();
+  const preselectedTripId = searchParams.get("tripId");
+  const initialTripId = preselectedTripId ? Number(preselectedTripId) : null;
   const { catalog, preferences } = useWorkspace();
   const { run, busy } = useMutation();
   const [dirty, setDirty] = useState(false);
@@ -32,6 +36,7 @@ export function LedgerEditor({
           subcategory: "",
           payment_method: preferences?.default_payment_method || "UPI",
           notes: "",
+          trip_id: initialTripId,
           type: "debit",
         },
   );

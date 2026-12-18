@@ -5,6 +5,7 @@ import { Field } from "@/components/ui/Primitives";
 import { useWorkspace } from "@/components/layouts/WorkspaceProvider";
 import { TRACKING_START } from "@/constants/finance";
 import { todayInIndia } from "@/utils/format";
+import { TripSelector } from "./TripSelector";
 import type { ExpenseInput } from "@/types/finance";
 export function ExpenseFields<T extends ExpenseInput>({
   value,
@@ -105,6 +106,10 @@ export function ExpenseFields<T extends ExpenseInput>({
           placeholder="What was it for?"
         />
       </Field>
+      <TripSelector
+        value={value.trip_id}
+        onChange={(tripId) => onChange({ ...value, trip_id: tripId })}
+      />
     </div>
   );
 }
@@ -116,5 +121,6 @@ export function expenseInput(value: ExpenseInput): ExpenseInput {
     subcategory: value.subcategory,
     payment_method: value.payment_method,
     notes: value.notes,
+    trip_id: value.trip_id ?? null,
   };
 }

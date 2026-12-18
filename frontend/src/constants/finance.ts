@@ -8,6 +8,7 @@ export const EMPTY_FILTERS: Filters = {
   subcategory: "",
   payment_method: "",
   type: "",
+  trip_id: "",
 };
 export const CHART_COLORS = [
   "#8760ee",
