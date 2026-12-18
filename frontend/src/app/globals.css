@@ -1508,11 +1508,91 @@ body {
 }
 .trip-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-  gap: 16px;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 20px;
 }
 .trip-card {
   min-width: 0;
+  display: flex;
+  flex-direction: column;
+  margin-bottom: 0;
+  padding: 22px;
+}
+.trip-card-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 32px;
+  margin-bottom: 14px;
+}
+.trip-card-header h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  line-height: 1.35;
+}
+.trip-card-meta {
+  min-height: 64px;
+  margin-bottom: 12px;
+}
+.trip-destination {
+  margin: 0 0 5px;
+  color: var(--ink);
+  font-weight: 600;
+}
+.trip-dates {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+.trip-card-summary {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.trip-card-stat {
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--soft);
+  padding: 12px;
+  display: grid;
+  gap: 4px;
+}
+.trip-card-stat small {
+  color: var(--muted);
+  line-height: 1.3;
+}
+.trip-card-stat b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 17px;
+  white-space: nowrap;
+}
+.trip-budget {
+  margin-top: auto;
+  margin-bottom: 18px;
+}
+.trip-budget p {
+  margin: 0 0 8px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.45;
+}
+.trip-card-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+}
+.trip-card-actions .button-link {
+  margin-right: auto;
 }
 .trip-status {
   display: inline-flex;
@@ -1537,7 +1617,7 @@ body {
 .stat-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-  gap: 12px;
+  gap: 14px;
   margin-bottom: 16px;
 }
 .stat-card {
@@ -1553,6 +1633,55 @@ body {
 }
 .stat-card b {
   font-size: 18px;
+}
+.trip-detail-summary {
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  margin-bottom: 20px;
+}
+.trip-detail-summary .stat-card {
+  min-height: 92px;
+  align-content: space-between;
+  padding: 16px;
+}
+.trip-detail-panel {
+  padding: 22px;
+}
+.trip-detail-panel .panel-heading {
+  margin-bottom: 16px;
+}
+.trip-transactions-header {
+  align-items: center;
+  flex-wrap: wrap;
+}
+.trip-transactions-header h2 {
+  margin: 0;
+}
+.trip-transaction-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.trip-transactions-panel .table-scroll {
+  margin: 0 -8px -8px;
+  padding: 0 8px 8px;
+}
+.trip-transactions-panel th,
+.trip-transactions-panel td {
+  padding-left: 12px;
+  padding-right: 12px;
+}
+.trip-transactions-panel td:last-child,
+.trip-transactions-panel th:last-child {
+  text-align: right;
+}
+.trip-editor-notes {
+  grid-column: 1 / -1;
+}
+.trip-editor-notes textarea {
+  min-height: 92px;
+  resize: vertical;
 }
 .empty {
   min-height: 190px;
@@ -1685,5 +1814,59 @@ body {
   }
   .stat-top p {
     font-size: 10px;
+  }
+}
+@media (max-width: 760px) {
+  .trip-grid {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+  .trip-card {
+    padding: 18px;
+  }
+  .trip-card-header {
+    margin-bottom: 12px;
+  }
+  .trip-card-meta {
+    min-height: 0;
+  }
+  .trip-card-actions {
+    justify-content: flex-start;
+    flex-wrap: wrap;
+  }
+  .trip-card-actions .button-link {
+    width: 100%;
+    margin: 0 0 4px;
+  }
+  .trip-card-actions button {
+    flex: 1 1 44px;
+  }
+  .trip-detail-summary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .trip-detail-summary .stat-card {
+    min-height: 84px;
+  }
+  .trip-detail-panel {
+    padding: 17px;
+  }
+  .trip-transactions-header,
+  .trip-transaction-actions {
+    width: 100%;
+  }
+  .trip-transaction-actions {
+    display: grid;
+    grid-template-columns: 1fr;
+  }
+  .trip-transaction-actions .button-link {
+    width: 100%;
+  }
+  .trip-editor-notes {
+    grid-column: auto;
+  }
+  .trip-transactions-panel th,
+  .trip-transactions-panel td {
+    padding-left: 9px;
+    padding-right: 9px;
   }
 }

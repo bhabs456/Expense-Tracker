@@ -108,13 +108,15 @@ export function TripEditor({
               <option value="archived">Archived</option>
             </select>
           </Field>
-          <Field label="Notes">
-            <textarea
-              maxLength={2000}
-              value={value.notes}
-              onChange={(event) => change("notes", event.target.value)}
-            />
-          </Field>
+          <div className="trip-editor-notes">
+            <Field label="Notes">
+              <textarea
+                maxLength={2000}
+                value={value.notes}
+                onChange={(event) => change("notes", event.target.value)}
+              />
+            </Field>
+          </div>
         </div>
         <div className="form-footer">
           <button type="button" onClick={onClose}>

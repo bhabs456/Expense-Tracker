@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useParams } from "next/navigation";
-import { Luggage, Pencil } from "lucide-react";
+import { Pencil } from "lucide-react";
 import { useResource } from "@/hooks/useResource";
 import { tripService } from "../services/tripService";
 import { TripEditor } from "./TripEditor";
@@ -30,16 +30,18 @@ export function TripDetailPage() {
     <>
       <PageHeader
         title={trip.name}
-        description={
-          trip.destination ||
-          `${trip.start_date}${trip.end_date ? ` — ${trip.end_date}` : ""}`
-        }
+        description={[
+          trip.destination,
+          `${trip.start_date}${trip.end_date ? ` — ${trip.end_date}` : ""}`,
+        ]
+          .filter(Boolean)
+          .join(" · ")}
       >
         <button onClick={() => setEditor(true)}>
           <Pencil size={16} /> Edit trip
         </button>
       </PageHeader>
-      <section className="stat-grid">
+      <section className="stat-grid trip-detail-summary">
         <div className="stat-card">
           <small>Net trip cost</small>
           <b>{money(trip.net_trip_cost)}</b>
@@ -71,16 +73,16 @@ export function TripDetailPage() {
           </div>
         )}
       </section>
-      <section className="panel">
+      <section className="panel trip-detail-panel">
         <div className="panel-heading">
           <h2>Category breakdown</h2>
         </div>
         <CategoryChart rows={trip.category_totals} />
       </section>
-      <section className="panel">
-        <div className="panel-heading">
+      <section className="panel trip-detail-panel trip-transactions-panel">
+        <div className="panel-heading trip-transactions-header">
           <h2>Linked transactions</h2>
-          <div className="row-actions">
+          <div className="trip-transaction-actions">
             <a className="button-link" href={`/add-expense?tripId=${trip.id}`}>
               Add trip expense
             </a>

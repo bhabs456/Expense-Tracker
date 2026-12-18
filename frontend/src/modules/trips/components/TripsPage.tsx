@@ -44,7 +44,7 @@ export function TripsPage() {
         <div className="trip-grid">
           {data.map((trip) => (
             <section className="panel trip-card" key={trip.id}>
-              <div className="panel-heading">
+              <div className="trip-card-header">
                 <h2>
                   <Luggage size={18} /> {trip.name}
                 </h2>
@@ -52,33 +52,37 @@ export function TripsPage() {
                   {trip.status}
                 </span>
               </div>
-              {trip.destination && <p className="muted">{trip.destination}</p>}
-              <p>
-                {trip.start_date}
-                {trip.end_date ? ` — ${trip.end_date}` : ""}
-              </p>
-              <div className="stat-grid">
-                <div>
+              <div className="trip-card-meta">
+                {trip.destination && (
+                  <p className="trip-destination">{trip.destination}</p>
+                )}
+                <p className="trip-dates">
+                  {trip.start_date}
+                  {trip.end_date ? ` — ${trip.end_date}` : ""}
+                </p>
+              </div>
+              <div className="trip-card-summary">
+                <div className="trip-card-stat">
                   <small>Net spent</small>
                   <b>{money(trip.net_trip_cost)}</b>
                 </div>
-                <div>
+                <div className="trip-card-stat">
                   <small>Records</small>
                   <b>{trip.linked_record_count}</b>
                 </div>
               </div>
               {trip.budget !== null && (
-                <>
-                  <p className="muted">
+                <div className="trip-budget">
+                  <p>
                     Budget {money(trip.budget)} ·{" "}
                     {Number(trip.budget_remaining) < 0
                       ? `${money(trip.over_budget_amount)} over`
                       : `${money(trip.budget_remaining ?? 0)} remaining`}
                   </p>
                   <Progress value={trip.net_trip_cost} budget={trip.budget} />
-                </>
+                </div>
               )}
-              <div className="row-actions">
+              <div className="trip-card-actions">
                 <a className="button-link" href={`/trips/${trip.id}`}>
                   Open
                 </a>
