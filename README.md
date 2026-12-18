@@ -58,6 +58,51 @@ docker compose stop
 
 If a host port is occupied, change its left-hand value in `compose.yaml`; keep internal service addresses unchanged.
 
+## Development, test, and production workflow
+
+Production is the `main` branch. New work moves through pull requests in this order:
+
+```text
+feature/name → dev → test → main
+```
+
+You manually review and merge each pull request. Do not push directly to `main`. The three environments have separate Docker Compose project names, PostgreSQL volumes and backup folders, so test data cannot affect your real financial records.
+
+| Environment | Branch | App | API docs | PostgreSQL host port | Visible label |
+| --- | --- | --- | --- | --- | --- |
+| Production | `main` | http://localhost:3030 | http://localhost:8080/docs | `55432` | None |
+| Development | `dev` | http://localhost:3031 | http://localhost:8081/docs | `55433` | DEVELOPMENT |
+| Test | `test` | http://localhost:3032 | http://localhost:8082/docs | `55434` | TEST ENVIRONMENT |
+
+First, create private local environment files from the committed templates:
+
+```sh
+cp env/production.env.example env/production.env
+cp env/development.env.example env/development.env
+cp env/test.env.example env/test.env
+```
+
+Start exactly one environment with its matching branch checked out:
+
+```sh
+# Production (main branch)
+docker compose --env-file env/production.env up -d --build
+
+# Development (dev branch)
+docker compose --env-file env/development.env up -d --build
+
+# Test (test branch)
+docker compose --env-file env/test.env up -d --build
+```
+
+The `COMPOSE_PROJECT_NAME` in each file keeps the containers and database volumes separate. Stop a specific environment with its same environment file:
+
+```sh
+docker compose --env-file env/development.env stop
+```
+
+Never use your production backup or database volume in development or test. Development and test are intentionally empty until you add safe sample data.
+
 ## First use
 
 Tracking starts on **1 November 2026**, with zero opening savings. Transactions cannot precede tracking start or be future-dated. Calendar validation and billing use Asia/Kolkata time.

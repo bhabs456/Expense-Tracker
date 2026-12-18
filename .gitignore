@@ -19,6 +19,8 @@ venv/
 .env
 .env.*
 !.env.example
+env/*.env
+!env/*.env.example
 compose.override.yaml
 backups/
 *.db

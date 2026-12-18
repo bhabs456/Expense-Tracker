@@ -50,6 +50,26 @@ body {
   letter-spacing: 1.3px;
   color: var(--muted);
 }
+.environment-badge {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  margin-left: 8px;
+  border-radius: 999px;
+  padding: 2px 7px;
+  color: #fff;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  line-height: 1.25;
+  vertical-align: middle;
+}
+.environment-badge[data-tone="development"] {
+  background: #1769aa;
+}
+.environment-badge[data-tone="test"] {
+  background: #a75a12;
+}
 .topbar-context > b {
   font-size: 13px;
   font-weight: 650;
