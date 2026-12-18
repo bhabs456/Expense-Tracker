@@ -5,7 +5,9 @@ export const dynamic = "force-dynamic";
 export default function WorkspaceLayout({ children }: { children: ReactNode }) {
   return (
     <WorkspaceProvider>
-      <WorkspaceShell environment={process.env.APP_ENV}>{children}</WorkspaceShell>
+      <WorkspaceShell environment={process.env.APP_ENV}>
+        {children}
+      </WorkspaceShell>
     </WorkspaceProvider>
   );
 }
