@@ -43,8 +43,12 @@ export function TripDetailPage() {
       </PageHeader>
       <section className="stat-grid trip-detail-summary">
         <div className="stat-card">
-          <small>Net trip cost</small>
-          <b>{money(trip.net_trip_cost)}</b>
+          <small>Actual cost</small>
+          <b>{money(trip.actual_cost)}</b>
+        </div>
+        <div className="stat-card">
+          <small>Total spent</small>
+          <b>{money(trip.total_spent)}</b>
         </div>
         <div className="stat-card">
           <small>Regular spending</small>
@@ -53,10 +57,6 @@ export function TripDetailPage() {
         <div className="stat-card">
           <small>Savings-funded</small>
           <b>{money(trip.net_savings_funded_spending)}</b>
-        </div>
-        <div className="stat-card">
-          <small>Refunds</small>
-          <b>{money(trip.refund_total)}</b>
         </div>
         {trip.budget !== null && (
           <div className="stat-card">
