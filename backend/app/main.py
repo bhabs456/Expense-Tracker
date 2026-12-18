@@ -186,6 +186,21 @@ def duplicate(db, p, exclude=None):
     return list(db.scalars(stmt))
 
 
+def savings_duplicate(db, p, exclude=None):
+    stmt = select(SavingsTransaction).where(
+        SavingsTransaction.type == getattr(p, "type", "debit"),
+        SavingsTransaction.date == p.date,
+        SavingsTransaction.amount == p.amount,
+        SavingsTransaction.category == p.category,
+        SavingsTransaction.subcategory == p.subcategory,
+        SavingsTransaction.payment_method == p.payment_method,
+        SavingsTransaction.trip_id == p.trip_id,
+    )
+    if exclude:
+        stmt = stmt.where(SavingsTransaction.id != exclude)
+    return list(db.scalars(stmt))
+
+
 def apply(obj, p):
     for k, v in p.items():
         setattr(obj, k, v)
@@ -309,7 +324,8 @@ def filtered(rows, search, start, end, category, payment_method, type="", subcat
 
 @app.post("/api/v1/expenses/batch", status_code=201)
 def add_batch(p: BatchIn, db: DB):
-    warnings = []
+    expense_warnings = []
+    savings_warnings = []
     seen = set()
     for row in p.items:
         valid_expense(row)
@@ -321,17 +337,31 @@ def add_batch(p: BatchIn, db: DB):
             row.amount,
             row.category,
             row.payment_method,
+            row.subcategory,
+            row.trip_id,
             row.savings_funded,
         )
-        if not row.savings_funded and (duplicate(db, row) or key in seen):
-            warnings.append(row.model_dump(mode="json"))
+        if row.savings_funded:
+            if savings_duplicate(db, row) or key in seen:
+                savings_warnings.append(row.model_dump(mode="json"))
+        elif duplicate(db, row) or key in seen:
+            expense_warnings.append(row.model_dump(mode="json"))
         seen.add(key)
-    if warnings and not p.confirm_duplicates:
+    if savings_warnings and not p.confirm_duplicates:
+        fail(
+            {
+                "code": "duplicates",
+                "message": "Possible duplicate savings transactions. Save anyway?",
+                "items": savings_warnings,
+            },
+            409,
+        )
+    if expense_warnings and not p.confirm_duplicates:
         fail(
             {
                 "code": "duplicates",
                 "message": "Possible duplicate expenses. Save anyway?",
-                "items": warnings,
+                "items": expense_warnings,
             },
             409,
         )
@@ -489,7 +519,19 @@ def add_transaction(p: SavingsIn, db: DB):
     valid_trip(db, p.trip_id)
     if p.type == "credit" and p.trip_id is not None:
         fail("Savings credits cannot be assigned to a Trip")
-    t = SavingsTransaction(**p.model_dump(exclude={"confirm_negative_savings"}))
+    if p.type == "debit" and savings_duplicate(db, p) and not p.confirm_duplicates:
+        fail(
+            {
+                "code": "duplicates",
+                "message": "Possible duplicate savings transaction. Save anyway?",
+            },
+            409,
+        )
+    t = SavingsTransaction(
+        **p.model_dump(
+            exclude={"confirm_duplicates", "confirm_negative_savings"}
+        )
+    )
     db.add(t)
     db.flush()
     negative_guard(db, p.confirm_negative_savings)
@@ -502,8 +544,19 @@ def edit_transaction(id: int, p: SavingsIn, db: DB):
     valid_trip(db, p.trip_id)
     if p.type == "credit" and p.trip_id is not None:
         fail("Savings credits cannot be assigned to a Trip")
+    if p.type == "debit" and savings_duplicate(db, p, id) and not p.confirm_duplicates:
+        fail(
+            {
+                "code": "duplicates",
+                "message": "Possible duplicate savings transaction. Save anyway?",
+            },
+            409,
+        )
     t = get(db, SavingsTransaction, id)
-    apply(t, p.model_dump(exclude={"confirm_negative_savings"}))
+    apply(
+        t,
+        p.model_dump(exclude={"confirm_duplicates", "confirm_negative_savings"}),
+    )
     negative_guard(db, p.confirm_negative_savings)
     return record(t)
 
