@@ -8,7 +8,11 @@ import { useMutation } from "@/hooks/useMutation";
 import { money } from "@/utils/format";
 import type { BatchRow } from "@/types/finance";
 import { expenseService } from "../services/expenseService";
+import { useSearchParams } from "next/navigation";
 export function AddExpensePage() {
+  const searchParams = useSearchParams();
+  const preselectedTripId = searchParams.get("tripId");
+  const initialTripId = preselectedTripId ? Number(preselectedTripId) : null;
   const { catalog, preferences, setDirty } = useWorkspace();
   const { run, busy } = useMutation();
   const [rows, setRows] = useState<BatchRow[]>([]);
@@ -26,6 +30,7 @@ export function AddExpensePage() {
                 subcategory: "",
                 payment_method: preferences.default_payment_method,
                 notes: "",
+                trip_id: initialTripId,
                 savings_funded: false,
               },
             ],
@@ -39,6 +44,7 @@ export function AddExpensePage() {
     subcategory: "",
     payment_method: preferences.default_payment_method,
     notes: "",
+    trip_id: initialTripId,
     savings_funded: false,
   });
   const change = (i: number, v: BatchRow) => {

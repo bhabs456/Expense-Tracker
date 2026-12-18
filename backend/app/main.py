@@ -2,7 +2,7 @@ import threading
 import asyncio
 import os
 import logging
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from decimal import Decimal
 from contextlib import asynccontextmanager, contextmanager
 from typing import Annotated
@@ -152,6 +152,11 @@ def valid_expense(p, savings=False):
         fail("Savings credits use a source without a subcategory")
 
 
+def valid_trip(db, trip_id):
+    if trip_id is not None:
+        get(db, Trip, trip_id)
+
+
 def valid_classification(p):
     if p.subcategory not in CATEGORIES.get(p.category, ()):
         fail("Choose a subcategory belonging to the category")
@@ -178,6 +183,21 @@ def duplicate(db, p, exclude=None):
     )
     if exclude:
         stmt = stmt.where(Expense.id != exclude)
+    return list(db.scalars(stmt))
+
+
+def savings_duplicate(db, p, exclude=None):
+    stmt = select(SavingsTransaction).where(
+        SavingsTransaction.type == getattr(p, "type", "debit"),
+        SavingsTransaction.date == p.date,
+        SavingsTransaction.amount == p.amount,
+        SavingsTransaction.category == p.category,
+        SavingsTransaction.subcategory == p.subcategory,
+        SavingsTransaction.payment_method == p.payment_method,
+        SavingsTransaction.trip_id == p.trip_id,
+    )
+    if exclude:
+        stmt = stmt.where(SavingsTransaction.id != exclude)
     return list(db.scalars(stmt))
 
 
@@ -262,9 +282,10 @@ def expenses(
     category: str = "",
     subcategory: str = "",
     payment_method: str = "",
+    trip_id: int | None = None,
     page: int = Query(1, ge=1),
 ):
-    rows = filtered(expense_rows(db), search, start, end, category, payment_method, subcategory=subcategory)
+    rows = filtered(expense_rows(db), search, start, end, category, payment_method, subcategory=subcategory, trip_id=trip_id)
     return {
         "items": rows[(page - 1) * 20 : page * 20],
         "total": len(rows),
@@ -273,7 +294,7 @@ def expenses(
     }
 
 
-def filtered(rows, search, start, end, category, payment_method, type="", subcategory=""):
+def filtered(rows, search, start, end, category, payment_method, type="", subcategory="", trip_id=None):
     return [
         r
         for r in rows
@@ -297,31 +318,50 @@ def filtered(rows, search, start, end, category, payment_method, type="", subcat
         and (not subcategory or r["subcategory"] == subcategory)
         and (not payment_method or r["payment_method"] == payment_method)
         and (not type or r["type"] == type)
+        and (trip_id is None or r.get("trip_id") == trip_id)
     ]
 
 
 @app.post("/api/v1/expenses/batch", status_code=201)
 def add_batch(p: BatchIn, db: DB):
-    warnings = []
+    expense_warnings = []
+    savings_warnings = []
     seen = set()
     for row in p.items:
         valid_expense(row)
+        valid_trip(db, row.trip_id)
+        if row.savings_funded:
+            valid_trip(db, row.trip_id)
         key = (
             row.date,
             row.amount,
             row.category,
             row.payment_method,
+            row.subcategory,
+            row.trip_id,
             row.savings_funded,
         )
-        if not row.savings_funded and (duplicate(db, row) or key in seen):
-            warnings.append(row.model_dump(mode="json"))
+        if row.savings_funded:
+            if savings_duplicate(db, row) or key in seen:
+                savings_warnings.append(row.model_dump(mode="json"))
+        elif duplicate(db, row) or key in seen:
+            expense_warnings.append(row.model_dump(mode="json"))
         seen.add(key)
-    if warnings and not p.confirm_duplicates:
+    if savings_warnings and not p.confirm_duplicates:
+        fail(
+            {
+                "code": "duplicates",
+                "message": "Possible duplicate savings transactions. Save anyway?",
+                "items": savings_warnings,
+            },
+            409,
+        )
+    if expense_warnings and not p.confirm_duplicates:
         fail(
             {
                 "code": "duplicates",
                 "message": "Possible duplicate expenses. Save anyway?",
-                "items": warnings,
+                "items": expense_warnings,
             },
             409,
         )
@@ -344,6 +384,7 @@ def add_batch(p: BatchIn, db: DB):
 @app.patch("/api/v1/expenses/{id}")
 def edit_expense(id: int, p: ExpenseIn, db: DB, confirm_duplicates: bool = False):
     valid_expense(p)
+    valid_trip(db, p.trip_id)
     e = get(db, Expense, id)
     refunded = sum(
         (r.amount for r in db.scalars(select(Refund).where(Refund.expense_id == id))),
@@ -456,11 +497,12 @@ def transactions(
     subcategory: str = "",
     payment_method: str = "",
     type: str = "",
+    trip_id: int | None = None,
     page: int = Query(1, ge=1),
 ):
     rows = list(
         reversed(
-            filtered(ledger(db), search, start, end, category, payment_method, type, subcategory)
+            filtered(ledger(db), search, start, end, category, payment_method, type, subcategory, trip_id)
         )
     )
     return {
@@ -474,7 +516,22 @@ def transactions(
 @app.post("/api/v1/savings/transactions", status_code=201)
 def add_transaction(p: SavingsIn, db: DB):
     valid_expense(p, True)
-    t = SavingsTransaction(**p.model_dump(exclude={"confirm_negative_savings"}))
+    valid_trip(db, p.trip_id)
+    if p.type == "credit" and p.trip_id is not None:
+        fail("Savings credits cannot be assigned to a Trip")
+    if p.type == "debit" and savings_duplicate(db, p) and not p.confirm_duplicates:
+        fail(
+            {
+                "code": "duplicates",
+                "message": "Possible duplicate savings transaction. Save anyway?",
+            },
+            409,
+        )
+    t = SavingsTransaction(
+        **p.model_dump(
+            exclude={"confirm_duplicates", "confirm_negative_savings"}
+        )
+    )
     db.add(t)
     db.flush()
     negative_guard(db, p.confirm_negative_savings)
@@ -484,8 +541,22 @@ def add_transaction(p: SavingsIn, db: DB):
 @app.patch("/api/v1/savings/transactions/{id}")
 def edit_transaction(id: int, p: SavingsIn, db: DB):
     valid_expense(p, True)
+    valid_trip(db, p.trip_id)
+    if p.type == "credit" and p.trip_id is not None:
+        fail("Savings credits cannot be assigned to a Trip")
+    if p.type == "debit" and savings_duplicate(db, p, id) and not p.confirm_duplicates:
+        fail(
+            {
+                "code": "duplicates",
+                "message": "Possible duplicate savings transaction. Save anyway?",
+            },
+            409,
+        )
     t = get(db, SavingsTransaction, id)
-    apply(t, p.model_dump(exclude={"confirm_negative_savings"}))
+    apply(
+        t,
+        p.model_dump(exclude={"confirm_duplicates", "confirm_negative_savings"}),
+    )
     negative_guard(db, p.confirm_negative_savings)
     return record(t)
 
@@ -530,6 +601,163 @@ def analytics(db: DB, month: str):
             monthly(db, m, rows) for m in months(max(START, shift(d, -11)), shift(d))
         ],
     }
+
+
+def trip_summary(db, trip):
+    regular = [
+        r for r in expense_rows(db)
+        if r["trip_id"] == trip.id
+    ]
+    savings = [
+        r for r in ledger(db)
+        if r["trip_id"] == trip.id and r["type"] == "debit"
+    ]
+    regular_refunds = sum(
+        (r["refunded_amount"] for r in regular),
+        ZERO,
+    )
+    regular_total = sum((r["amount"] for r in regular), ZERO)
+    regular_net = sum((r["net_amount"] for r in regular), ZERO)
+    savings_total = sum((r["amount"] for r in savings), ZERO)
+    savings_net = savings_total
+    net_total = regular_net + savings_net
+    remaining = trip.budget - net_total if trip.budget is not None else None
+
+    categories = {}
+    for r in regular:
+        categories[r["category"]] = categories.get(r["category"], ZERO) + r["net_amount"]
+    for r in savings:
+        categories[r["category"]] = categories.get(r["category"], ZERO) + r["amount"]
+
+    daily = {}
+    for r in regular:
+        daily[r["date"].isoformat()] = daily.get(r["date"].isoformat(), ZERO) + r["net_amount"]
+    for r in savings:
+        daily[r["date"].isoformat()] = daily.get(r["date"].isoformat(), ZERO) + r["amount"]
+
+    linked_count = len(regular) + len(savings)
+    return {
+        **record(trip),
+        "regular_expenses_total": regular_total,
+        "savings_funded_total": savings_total,
+        "refund_total": regular_refunds,
+        "net_regular_spending": regular_net,
+        "net_savings_funded_spending": savings_net,
+        "net_trip_cost": net_total,
+        "budget_remaining": remaining,
+        "over_budget_amount": -remaining if remaining is not None and remaining < 0 else ZERO,
+        "linked_record_count": linked_count,
+        "category_totals": [
+            {"name": name, "value": value}
+            for name, value in sorted(categories.items())
+        ],
+        "daily_totals": [
+            {"date": day, "value": value}
+            for day, value in sorted(daily.items())
+        ],
+    }
+
+
+@app.get("/api/v1/trips")
+def list_trips(db: DB):
+    trips = db.scalars(select(Trip).order_by(Trip.start_date.desc(), Trip.id.desc()))
+    return [trip_summary(db, trip) for trip in trips]
+
+
+@app.post("/api/v1/trips", status_code=201)
+def create_trip(p: TripIn, db: DB):
+    existing = db.scalar(select(Trip).where(Trip.name == p.name))
+    if existing:
+        fail("A Trip with this name already exists")
+    trip = Trip(**p.model_dump())
+    db.add(trip)
+    db.flush()
+    return trip_summary(db, trip)
+
+
+@app.get("/api/v1/trips/{id}")
+def get_trip(id: int, db: DB):
+    return trip_summary(db, get(db, Trip, id))
+
+
+@app.patch("/api/v1/trips/{id}")
+def update_trip(id: int, p: TripIn, db: DB):
+    trip = get(db, Trip, id)
+    existing = db.scalar(select(Trip).where(Trip.name == p.name, Trip.id != id))
+    if existing:
+        fail("A Trip with this name already exists")
+    apply(trip, p.model_dump())
+    trip.updated_at = datetime.now()
+    db.flush()
+    return trip_summary(db, trip)
+
+
+@app.delete("/api/v1/trips/{id}")
+def delete_trip(id: int, db: DB, confirm: bool = False):
+    if not confirm:
+        fail("Confirm Trip deletion. Linked financial records will be safely unpinned.", 409)
+    trip = get(db, Trip, id)
+    for expense in db.scalars(select(Expense).where(Expense.trip_id == id)):
+        expense.trip_id = None
+    for transaction in db.scalars(select(SavingsTransaction).where(SavingsTransaction.trip_id == id)):
+        transaction.trip_id = None
+    db.delete(trip)
+    return {"deleted": True}
+
+
+@app.get("/api/v1/trips/{id}/transactions")
+def trip_transactions(
+    id: int,
+    db: DB,
+    search: str = "",
+    start: date | None = None,
+    end: date | None = None,
+    category: str = "",
+    payment_method: str = "",
+    page: int = Query(1, ge=1),
+):
+    trip = get(db, Trip, id)
+    regular = [
+        {**r, "funding_source": "Regular", "kind": "expense"}
+        for r in expense_rows(db)
+        if r["trip_id"] == trip.id
+    ]
+    savings = [
+        {**r, "funding_source": "Savings-funded", "kind": "savings"}
+        for r in ledger(db)
+        if r["trip_id"] == trip.id and r["type"] == "debit"
+    ]
+    refund_rows = [
+        {"kind": "refund", **refund, "funding_source": "Refund"}
+        for r in regular
+        for refund in r["refunds"]
+    ]
+    rows = regular + savings
+    rows = [
+        r for r in rows
+        if (not search or search.lower() in " ".join(
+            str(r.get(k, "")) for k in ("notes", "category", "subcategory", "payment_method")
+        ).lower())
+        and (not start or r["date"] >= start)
+        and (not end or r["date"] <= end)
+        and (not category or r["category"] == category)
+        and (not payment_method or r["payment_method"] == payment_method)
+    ]
+    rows.sort(key=lambda r: (r["date"], r["id"]), reverse=True)
+    return {
+        "summary": trip_summary(db, trip),
+        "items": rows[(page - 1) * 20:page * 20],
+        "refunds": refund_rows,
+        "total": len(rows),
+        "page": page,
+        "page_size": 20,
+    }
+
+
+@app.get("/api/v1/trips/{id}/analytics")
+def trip_analytics(id: int, db: DB):
+    trip = get(db, Trip, id)
+    return trip_summary(db, trip)
 
 
 @app.post("/api/v1/subscriptions/process")

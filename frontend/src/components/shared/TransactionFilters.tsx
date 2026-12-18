@@ -5,6 +5,8 @@ import { Field } from "@/components/ui/Primitives";
 import { useWorkspace } from "@/components/layouts/WorkspaceProvider";
 import { EMPTY_FILTERS, TRACKING_START } from "@/constants/finance";
 import type { Filters } from "@/types/finance";
+import { tripService } from "@/modules/trips/services/tripService";
+import { useResource } from "@/hooks/useResource";
 export function TransactionFilters({
   value,
   onChange,
@@ -15,6 +17,7 @@ export function TransactionFilters({
   savings?: boolean;
 }) {
   const { catalog } = useWorkspace();
+  const { data: trips } = useResource(tripService.list);
   const change = (key: keyof Filters, v: string) =>
     onChange({
       ...value,
@@ -93,6 +96,18 @@ export function TransactionFilters({
         <option value="">All payment methods</option>
         {catalog?.payment_methods.map((m) => (
           <option key={m}>{m}</option>
+        ))}
+      </select>
+      <select
+        aria-label="Filter Trip"
+        value={value.trip_id || ""}
+        onChange={(event) => change("trip_id", event.target.value)}
+      >
+        <option value="">All Trips</option>
+        {trips?.map((trip) => (
+          <option key={trip.id} value={trip.id}>
+            {trip.name}
+          </option>
         ))}
       </select>
       <button className="text-button" onClick={() => onChange(EMPTY_FILTERS)}>

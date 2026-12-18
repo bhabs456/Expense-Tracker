@@ -4,7 +4,9 @@ import { WorkspaceShell } from "@/components/layouts/WorkspaceShell";
 export default function WorkspaceLayout({ children }: { children: ReactNode }) {
   return (
     <WorkspaceProvider>
-      <WorkspaceShell>{children}</WorkspaceShell>
+      <WorkspaceShell environment={process.env.APP_ENV}>
+        {children}
+      </WorkspaceShell>
     </WorkspaceProvider>
   );
 }

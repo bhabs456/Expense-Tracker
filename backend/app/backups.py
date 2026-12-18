@@ -13,7 +13,7 @@ from zoneinfo import ZoneInfo
 from fastapi import Depends, HTTPException, Request
 from fastapi.responses import Response
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
-from sqlalchemy import select, delete, insert, text, create_engine, event
+from sqlalchemy import select, delete, insert, text, create_engine, event, DateTime
 from sqlalchemy.orm import Session
 from .models import *
 from .schemas import (
@@ -23,6 +23,7 @@ from .schemas import (
     SettingsIn,
     RefundIn,
     SubscriptionEdit,
+    TripIn,
 )
 from .finance import START, shift, record
 from .catalog import CATEGORIES, PAYMENTS, SOURCES, SUBCATEGORY_RENAMES
@@ -43,7 +44,7 @@ def encode(v):
 def snapshot(db):
     return {
         "format": "personal-expense-tracker",
-        "version": 5,
+        "version": 6,
         "created_at": datetime.now(timezone.utc).isoformat(),
         "tables": {
             m.__tablename__: [record(r) for r in db.scalars(select(m).order_by(m.id))]
@@ -98,7 +99,7 @@ def weekly_backup(db, now=None):
 class Envelope(BaseModel):
     model_config = ConfigDict(extra="forbid")
     format: Literal["personal-expense-tracker"]
-    version: Literal[1, 2, 3, 4, 5]
+    version: Literal[1, 2, 3, 4, 5, 6]
     created_at: datetime
     tables: dict[str, list[dict]]
 
@@ -110,6 +111,7 @@ SCHEMAS = {
     SavingsTransaction: SavingsIn,
     Subscription: SubscriptionEdit,
     Settings: SettingsIn,
+    Trip: TripIn,
 }
 
 
@@ -127,14 +129,26 @@ def restore_classification(model, row):
 
 def validated(data):
     env = Envelope.model_validate(data)
-    if set(env.tables) != {m.__tablename__ for m in TABLES}:
+    required_tables = {m.__tablename__ for m in TABLES}
+    if env.version < 6:
+        required_tables -= {"trips"}
+    table_names = set(env.tables)
+    if table_names != required_tables and not (
+        env.version < 6
+        and table_names == {m.__tablename__ for m in TABLES}
+    ):
         raise ValueError("Backup must contain every application table")
     result = {}
     for m in TABLES:
+        if m == Trip and env.version < 6:
+            result[m] = []
+            continue
         parsed = []
         seen = set()
         fields = {c.name for c in m.__table__.columns}
         for raw in env.tables[m.__tablename__]:
+            if env.version < 6 and m in (Expense, SavingsTransaction) and "trip_id" not in raw:
+                raw = {**raw, "trip_id": None}
             if m == Subscription and env.version == 1 and "first_billing_date" not in raw:
                 raw = {**raw, "first_billing_date": (
                     date.fromisoformat(raw["start_date"]) + timedelta(days=30)
@@ -154,6 +168,8 @@ def validated(data):
             for col in m.__table__.columns:
                 if raw[col.name] is not None and isinstance(col.type, Date):
                     row[col.name] = date.fromisoformat(raw[col.name])
+                if raw[col.name] is not None and isinstance(col.type, DateTime):
+                    row[col.name] = datetime.fromisoformat(raw[col.name])
                 if isinstance(col.type, Numeric):
                     row[col.name] = Decimal(str(raw[col.name]))
             if m in SCHEMAS:
@@ -205,6 +221,10 @@ def validated(data):
         raise ValueError("Only one settings record allowed")
     expenses = {r["id"]: r for r in result[Expense]}
     subs = {r["id"]: r for r in result[Subscription]}
+    trips = {r["id"]: r for r in result[Trip]}
+    for r in result[Expense] + result[SavingsTransaction]:
+        if r["trip_id"] is not None and r["trip_id"] not in trips:
+            raise ValueError("Invalid trip link")
     totals = {}
     for r in result[Refund]:
         e = expenses.get(r["expense_id"])

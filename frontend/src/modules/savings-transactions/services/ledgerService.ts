@@ -18,6 +18,7 @@ export const ledgerService = {
       id ? "PATCH" : "POST",
       {
         ...body,
+        confirm_duplicates: flags.confirm_duplicates || false,
         confirm_negative_savings: flags.confirm_negative_savings || false,
       },
     ),

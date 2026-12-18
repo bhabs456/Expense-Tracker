@@ -28,6 +28,7 @@ import {
   ShieldCheck,
   Menu,
   X,
+  Luggage,
 } from "lucide-react";
 import { useWorkspace } from "./WorkspaceProvider";
 import { useMutation } from "@/hooks/useMutation";
@@ -40,6 +41,7 @@ const nav = [
   ["/savings", "Savings", PiggyBank],
   ["/savings-transactions", "Savings Transactions", ArrowLeftRight],
   ["/subscriptions", "Subscriptions", Repeat],
+  ["/trips", "Trips", Luggage],
   ["/stipends", "Stipends", Wallet],
   ["/history", "Expense History", ReceiptText],
   ["/settings", "Settings", Settings],
