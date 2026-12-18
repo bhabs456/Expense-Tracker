@@ -24,6 +24,7 @@ export interface ExpenseInput {
   subcategory: string;
   payment_method: string;
   notes: string;
+  trip_id?: number | null;
 }
 export interface BatchRow extends ExpenseInput {
   savings_funded: boolean;
@@ -37,6 +38,7 @@ export interface Refund {
 }
 export interface Expense extends ExpenseInput {
   id: number;
+  trip_name?: string | null;
   subscription_id: number | null;
   refunded_amount: Money;
   net_amount: Money;
@@ -44,6 +46,7 @@ export interface Expense extends ExpenseInput {
 }
 export interface SavingsTransaction extends ExpenseInput {
   id: number;
+  trip_name?: string | null;
   type: TransactionType;
   running_balance: Money;
 }
@@ -68,6 +71,7 @@ export interface Filters {
   subcategory: string;
   payment_method: string;
   type: string;
+  trip_id?: string;
 }
 export interface CategoryTotal {
   name: string;
@@ -170,4 +174,39 @@ export interface RestoreResult {
   restored: boolean;
   safety_backup: string;
   counts: Record<string, number>;
+}
+
+export type TripStatus = "planned" | "active" | "completed" | "archived";
+export interface TripInput {
+  name: string;
+  destination: string;
+  start_date: string;
+  end_date: string | null;
+  budget: Money | null;
+  notes: string;
+  status: TripStatus;
+}
+export interface Trip extends TripInput {
+  id: number;
+  regular_expenses_total: Money;
+  savings_funded_total: Money;
+  refund_total: Money;
+  net_regular_spending: Money;
+  net_savings_funded_spending: Money;
+  net_trip_cost: Money;
+  budget_remaining: Money | null;
+  over_budget_amount: Money;
+  linked_record_count: number;
+  category_totals: CategoryTotal[];
+  daily_totals: { date: string; value: Money }[];
+}
+export interface TripTransaction extends ExpenseInput {
+  id: number;
+  kind: "expense" | "savings";
+  funding_source: "Regular" | "Savings-funded";
+  type?: TransactionType;
+  refunded_amount?: Money;
+  refunds?: Refund[];
+  net_amount?: Money;
+  running_balance?: Money;
 }

@@ -24,6 +24,7 @@ class ExpenseIn(Strict):
     subcategory: str = Field(default="", max_length=100)
     payment_method: str = Field(min_length=1, max_length=100)
     notes: str = Field(default="", max_length=2000)
+    trip_id: int | None = None
 
     @model_validator(mode="after")
     def no_future(self):
@@ -95,6 +96,22 @@ class SubscriptionEdit(Strict):
     subcategory: str = Field(default="", max_length=100)
 
     one_cycle: bool | None = None
+
+
+class TripIn(Strict):
+    name: str = Field(min_length=1, max_length=100)
+    destination: str = Field(default="", max_length=200)
+    start_date: date
+    end_date: date | None = None
+    budget: Decimal | None = Field(default=None, ge=0, max_digits=14, decimal_places=2)
+    notes: str = Field(default="", max_length=2000)
+    status: Literal["planned", "active", "completed", "archived"] = "planned"
+
+    @model_validator(mode="after")
+    def valid_dates(self):
+        if self.end_date is not None and self.end_date < self.start_date:
+            raise ValueError("Trip end date cannot be before start date")
+        return self
 
 
 class SettingsIn(Strict):

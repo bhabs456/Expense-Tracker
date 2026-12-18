@@ -1506,6 +1506,54 @@ body {
   background: linear-gradient(90deg, #9362df, #e58fb6, #f5c16f);
   height: 8px;
 }
+.trip-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 16px;
+}
+.trip-card {
+  min-width: 0;
+}
+.trip-status {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 3px 8px;
+  text-transform: capitalize;
+  font-size: 12px;
+  background: var(--soft);
+  color: var(--ink);
+}
+.status-active {
+  color: var(--positive);
+}
+.status-completed {
+  color: var(--accent);
+}
+.status-archived {
+  color: var(--muted);
+}
+.stat-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.stat-card {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--panel);
+  padding: 14px;
+  display: grid;
+  gap: 4px;
+}
+.stat-card small {
+  color: var(--muted);
+}
+.stat-card b {
+  font-size: 18px;
+}
 .empty {
   min-height: 190px;
 }

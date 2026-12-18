@@ -9,6 +9,7 @@ from .models import (
     Subscription,
     Occurrence,
     Settings,
+    Trip,
 )
 
 START = date(2026, 11, 1)
@@ -57,6 +58,7 @@ def expense_rows(db):
         rows.append(
             {
                 **record(e),
+                "trip_name": db.get(Trip, e.trip_id).name if e.trip_id else None,
                 "refunds": rs,
                 "refunded_amount": refunded,
                 "net_amount": e.amount - refunded,
@@ -140,7 +142,11 @@ def ledger(db):
     for t in txs:
         credits += t.amount if t.type == "credit" else -t.amount
         result.append(
-            {**record(t), "running_balance": completed(db, t.date, rows) + credits}
+            {
+                **record(t),
+                "trip_name": db.get(Trip, t.trip_id).name if t.trip_id else None,
+                "running_balance": completed(db, t.date, rows) + credits,
+            }
         )
     return result
 
