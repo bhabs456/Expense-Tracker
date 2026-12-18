@@ -63,8 +63,8 @@ export function TripsPage() {
               </div>
               <div className="trip-card-summary">
                 <div className="trip-card-stat">
-                  <small>Net spent</small>
-                  <b>{money(trip.net_trip_cost)}</b>
+                  <small>Actual cost</small>
+                  <b>{money(trip.actual_cost)}</b>
                 </div>
                 <div className="trip-card-stat">
                   <small>Records</small>

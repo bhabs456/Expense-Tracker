@@ -65,6 +65,8 @@ def test_trip_validation_and_regular_and_savings_pins(client):
     assert detail.json()["net_regular_spending"] == 2000.0
     assert detail.json()["net_savings_funded_spending"] == 500.0
     assert detail.json()["net_trip_cost"] == 2500.0
+    assert detail.json()["total_spent"] == 2500.0
+    assert detail.json()["actual_cost"] == 2500.0
 
 
 def test_trip_refund_and_safe_delete(client):
@@ -95,6 +97,8 @@ def test_trip_refund_and_safe_delete(client):
     detail = client.get(f"/api/v1/trips/{trip_id}")
     assert detail.json()["refund_total"] == 200.0
     assert detail.json()["net_trip_cost"] == 800.0
+    assert detail.json()["total_spent"] == 1000.0
+    assert detail.json()["actual_cost"] == 800.0
 
     deleted = client.delete(f"/api/v1/trips/{trip_id}?confirm=true")
     assert deleted.status_code == 200
