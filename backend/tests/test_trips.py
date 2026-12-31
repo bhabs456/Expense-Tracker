@@ -207,3 +207,51 @@ def test_trip_backup_restore_preserves_trip_pins(client):
     assert restored.status_code == 200
     history = client.get("/api/v1/expenses").json()["items"]
     assert history[0]["trip_id"] == trip_id
+
+
+def test_backup_restores_trips_with_and_without_a_budget(client):
+    client.post("/api/v1/trips", json=trip_payload())
+    created = client.post(
+        "/api/v1/trips", json=trip_payload(name="Open", budget=None, end_date=None)
+    )
+    assert created.status_code == 201
+
+    backup = client.post("/api/v1/backups").json()
+    restored = client.post(
+        "/api/v1/backups/restore",
+        json={"confirmation": "RESTORE", "backup": backup},
+    )
+
+    assert restored.status_code == 200, restored.json()
+    trips = {t["name"]: t for t in client.get("/api/v1/trips").json()}
+    assert trips["Open"]["budget"] is None
+    assert trips["Open"]["end_date"] is None
+    assert trips["Goa"]["budget"] == 10000
+
+
+def test_restore_rejects_a_missing_required_amount(client):
+    client.post(
+        "/api/v1/expenses/batch",
+        json={
+            "items": [
+                {
+                    "amount": "900.00",
+                    "date": "2027-03-11",
+                    "category": "Transport",
+                    "subcategory": "Metro",
+                    "payment_method": "UPI",
+                }
+            ]
+        },
+    )
+    backup = client.post("/api/v1/backups").json()
+    backup["tables"]["expenses"][0]["amount"] = None
+
+    restored = client.post(
+        "/api/v1/backups/restore",
+        json={"confirmation": "RESTORE", "backup": backup},
+    )
+
+    assert restored.status_code == 422
+    assert "expenses.amount is required" in restored.json()["detail"]
+    assert client.get("/api/v1/expenses").json()["items"][0]["amount"] == 900
