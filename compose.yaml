@@ -1,3 +1,6 @@
+# The only environment. Do not override this name with -p: a second copy
+# would open the same live database volume.
+name: expense-tracker
 services:
   db:
     image: postgres:17-alpine
@@ -42,4 +45,9 @@ services:
       backend:
         condition: service_healthy
 volumes:
+  # External: Compose never creates, recreates or deletes the live data,
+  # even with "down -v". On a new computer, create it once:
+  #   docker volume create expense-tracker_postgres_data
   postgres_data:
+    external: true
+    name: expense-tracker_postgres_data
