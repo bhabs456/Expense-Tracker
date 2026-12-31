@@ -5,16 +5,20 @@ import { Field } from "@/components/ui/Primitives";
 import { useWorkspace } from "@/components/layouts/WorkspaceProvider";
 import { TRACKING_START } from "@/constants/finance";
 import { todayInIndia } from "@/utils/format";
+import { canUseNextBudget } from "@/utils/budget";
+import { BudgetChoice } from "./BudgetChoice";
 import { TripSelector } from "./TripSelector";
 import type { ExpenseInput } from "@/types/finance";
 export function ExpenseFields<T extends ExpenseInput>({
   value,
   onChange,
   credit = false,
+  budgetChoice = false,
 }: {
   value: T;
   onChange: (v: T) => void;
   credit?: boolean;
+  budgetChoice?: boolean;
 }) {
   const { catalog } = useWorkspace();
   const categories = credit
@@ -26,6 +30,7 @@ export function ExpenseFields<T extends ExpenseInput>({
       ...value,
       [key]: v,
       ...(key === "category" ? { subcategory: "" } : {}),
+      ...(key === "date" ? { next_month_budget: false } : {}),
     });
   return (
     <div className="form-grid">
@@ -51,6 +56,15 @@ export function ExpenseFields<T extends ExpenseInput>({
           onValueChange={(nextValue) => change("date", nextValue)}
         />
       </Field>
+      {budgetChoice &&
+        (value.next_month_budget ||
+          canUseNextBudget(catalog?.next_budget_windows, value.date)) && (
+          <BudgetChoice
+            date={value.date}
+            value={Boolean(value.next_month_budget)}
+            onChange={(next) => onChange({ ...value, next_month_budget: next })}
+          />
+        )}
       <Field label={credit ? "Source" : "Category"}>
         <select
           value={value.category}
@@ -122,5 +136,6 @@ export function expenseInput(value: ExpenseInput): ExpenseInput {
     payment_method: value.payment_method,
     notes: value.notes,
     trip_id: value.trip_id ?? null,
+    next_month_budget: value.next_month_budget ?? false,
   };
 }

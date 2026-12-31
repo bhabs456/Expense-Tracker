@@ -25,6 +25,7 @@ class ExpenseIn(Strict):
     payment_method: str = Field(min_length=1, max_length=100)
     notes: str = Field(default="", max_length=2000)
     trip_id: int | None = None
+    next_month_budget: bool = False
 
     @model_validator(mode="after")
     def no_future(self):
@@ -86,6 +87,7 @@ class SubscriptionIn(Strict):
     billing_months: Literal[1, 3, 6, 9, 12] = 1
     first_billing_date: date | None = None
     existing_expense_id: int | None = None
+    next_month_budget: bool = False
     subcategory: str = Field(default="", max_length=100)
 
 

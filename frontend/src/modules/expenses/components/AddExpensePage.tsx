@@ -95,13 +95,21 @@ export function AddExpensePage() {
                   </button>
                 )}
               </div>
-              <ExpenseFields value={r} onChange={(v) => change(i, v)} />
+              <ExpenseFields
+                value={r}
+                onChange={(v) => change(i, v)}
+                budgetChoice={!r.savings_funded}
+              />
               <label className="checkbox">
                 <input
                   type="checkbox"
                   checked={r.savings_funded}
                   onChange={(e) =>
-                    change(i, { ...r, savings_funded: e.target.checked })
+                    change(i, {
+                      ...r,
+                      savings_funded: e.target.checked,
+                      next_month_budget: false,
+                    })
                   }
                 />{" "}
                 Paid from savings{" "}

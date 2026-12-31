@@ -1,3 +1,18 @@
+# Subscription renewals
+
+## Current rule — 31 December 2026
+
+Renewals fall on the same date every 1, 3, 6, 9 or 12 months. Shorter months use their last day: a plan paid on 31 December renews on 31 January, 28 February and 31 March. This replaces the 30-day cycles described below, which could skip a month or charge twice in one.
+
+- **Changeover:** charges already recorded stay as they are. A default 30-day renewal that had not been charged moved to the calendar date. Dates you chose yourself did not move. A calendar date less than half a cycle after the last processed charge is skipped, so nothing is charged twice.
+- **Inactive:** a one-cycle plan is shown as Inactive once its payment is recorded. This is worked out from its records; the saved status does not change. Turning off One billing cycle makes it run again.
+- **Next month's budget:** a plan whose first payment used next month's budget keeps doing so when a renewal falls in the month-end window (see `savings-rules.md`). If the renewal is recorded before that stipend is confirmed, confirming the stipend moves it.
+- Backup format version 7 stores the budget choice. Versions 1 to 6 restore with the choice off and the same renewal-date conversion.
+
+---
+
+*History: the earlier 30-day rule.*
+
 # Subscription billing dates — 1 November 2026
 
 Implemented and running locally. Renewals remain every 30 days, not the same calendar day each month.

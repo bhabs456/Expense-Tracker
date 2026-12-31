@@ -1,3 +1,4 @@
+from calendar import monthrange
 from datetime import date, timedelta
 from decimal import Decimal
 from sqlalchemy import select
@@ -25,6 +26,13 @@ def shift(d, n=1):
     return date(y, m + 1, 1)
 
 
+def add_months(d, n, day=None):
+    """The same day n months later, or that month's last day when it is shorter."""
+    target = shift(d, n)
+    last = monthrange(target.year, target.month)[1]
+    return target.replace(day=min(day or d.day, last))
+
+
 def months(first, end):
     d = month(first)
     while d < end:
@@ -45,6 +53,28 @@ def settings(db):
     return obj
 
 
+def next_budget_window(stipend):
+    """Days when the stipend for next month's budget has already arrived."""
+    if not stipend.confirmed or not stipend.received_date:
+        return None
+    start = max(stipend.received_date, stipend.earning_month)
+    end = shift(stipend.earning_month) - timedelta(days=1)
+    return (start, end) if start <= end else None
+
+
+def next_budget_windows(db):
+    stipends = db.scalars(select(Stipend).order_by(Stipend.earning_month))
+    return [w for s in stipends if (w := next_budget_window(s))]
+
+
+def can_use_next_budget(db, day):
+    return any(start <= day <= end for start, end in next_budget_windows(db))
+
+
+def budget_month(row):
+    return shift(row["date"]) if row["next_month_budget"] else month(row["date"])
+
+
 def expense_rows(db):
     refunds = {}
     for r in db.scalars(select(Refund)):
@@ -55,9 +85,11 @@ def expense_rows(db):
     ):
         rs = refunds.get(e.id, [])
         refunded = sum((r["amount"] for r in rs), ZERO)
+        values = record(e)
         rows.append(
             {
-                **record(e),
+                **values,
+                "budget_month": budget_month(values).isoformat()[:7],
                 "trip_name": db.get(Trip, e.trip_id).name if e.trip_id else None,
                 "refunds": rs,
                 "refunded_amount": refunded,
@@ -101,7 +133,7 @@ def monthly(db, m, rows=None):
     )
     budget = s.received_amount if s else ZERO
     rows = expense_rows(db) if rows is None else rows
-    selected = [r for r in rows if month(r["date"]) == m and r["date"] >= START]
+    selected = [r for r in rows if budget_month(r) == m and r["date"] >= START]
     spent = sum((r["net_amount"] for r in selected), ZERO)
     cats = {}
     for r in selected:
@@ -174,22 +206,55 @@ def savings_summary(db, today):
     }
 
 
-def billing_interval_days(sub):
-    return sub.billing_months * 30
-
-
 def first_charge_date(sub):
-    return sub.first_billing_date or sub.start_date + timedelta(days=billing_interval_days(sub))
+    return sub.first_billing_date or add_months(sub.start_date, sub.billing_months)
+
+
+def charge_dates(sub):
+    """Calendar renewals beginning on the first scheduled charge."""
+    first = first_charge_date(sub)
+    # A plan paid on the 31st returns to the 31st after a shorter month.
+    follows_start = first == add_months(sub.start_date, sub.billing_months)
+    day = sub.start_date.day if follows_start else first.day
+    cycle = 0
+    while True:
+        yield add_months(first, cycle * sub.billing_months, day)
+        cycle += 1
 
 
 def renewal_dates(sub, through):
-    """Fixed-length intervals beginning on the first scheduled charge."""
-    due = first_charge_date(sub)
-    interval = timedelta(days=billing_interval_days(sub))
-    while due <= through:
+    for due in charge_dates(sub):
+        if due > through:
+            return
         if due >= START:
             yield due
-        due += interval
+
+
+def already_covered(sub, due, last_processed):
+    """True for a date that an earlier charge already pays for.
+
+    Older charges followed 30-day cycles, so the calendar date can fall a few
+    days after one of them. The first scheduled charge is always the user's date.
+    """
+    if last_processed is None:
+        return False
+    if due <= last_processed:
+        return True
+    half_cycle = timedelta(days=15 * sub.billing_months)
+    return due != first_charge_date(sub) and due - last_processed < half_cycle
+
+
+def legacy_first_charge(sub_row, processed):
+    """Move an uncharged default "+30 days" renewal to its calendar date."""
+    start, first = sub_row["start_date"], sub_row["first_billing_date"]
+    cycle = sub_row["billing_months"]
+    if (
+        not sub_row["one_cycle"]
+        and first == start + timedelta(days=30 * cycle)
+        and processed == {start}
+    ):
+        return add_months(start, cycle)
+    return first
 
 
 def process_subscriptions(db, today):
@@ -201,16 +266,15 @@ def process_subscriptions(db, today):
                 select(Occurrence).where(Occurrence.subscription_id == sub.id)
             )
         }
-        # Preserve previously processed history when moving from calendar-month billing.
-        # Never fill a new 30-day occurrence into an already processed historical period.
+        # Never add a charge to a period that has already been processed.
         first_due = first_charge_date(sub)
-        processed_through = max(existing, default=first_due - timedelta(days=1))
+        last_processed = max(existing, default=None)
         initial_paid = (
             sub.start_date < first_due
             and existing.get(sub.start_date) in ("generated", "deleted")
         )
         for d in renewal_dates(sub, today):
-            if d in existing or d <= processed_through:
+            if already_covered(sub, d, last_processed):
                 continue
             e = None
             within_cycle = not sub.one_cycle or (d == first_due and not initial_paid)
@@ -223,6 +287,8 @@ def process_subscriptions(db, today):
                     payment_method=sub.payment_method,
                     notes=sub.name,
                     subscription_id=sub.id,
+                    next_month_budget=sub.next_month_budget
+                    and can_use_next_budget(db, d),
                 )
                 db.add(e)
                 db.flush()
@@ -239,13 +305,29 @@ def process_subscriptions(db, today):
     return count
 
 
-def next_charge(sub, today, first_payment_recorded=False):
-    if sub.status != "active":
-        return None
+def apply_budget_to_renewals(db, stipend):
+    """Move charges recorded before their day's stipend was confirmed."""
+    window = next_budget_window(stipend)
+    if not window:
+        return
+    charges = select(Expense).join(Occurrence, Occurrence.expense_id == Expense.id).join(
+        Subscription, Subscription.id == Occurrence.subscription_id
+    )
+    for expense in db.scalars(
+        charges.where(
+            Subscription.next_month_budget.is_(True), Expense.date.between(*window)
+        )
+    ):
+        expense.next_month_budget = True
+
+
+def upcoming_charge(sub, today, first_payment_recorded=False, last_processed=None):
+    """The next charge the plan itself allows, ignoring pause and cancel."""
     first_due = first_charge_date(sub)
-    if today < first_due and not (sub.one_cycle and first_payment_recorded):
-        return first_due
     if sub.one_cycle:
-        return None
-    interval = billing_interval_days(sub)
-    return first_due + timedelta(days=interval * ((today - first_due).days // interval + 1))
+        return first_due if today < first_due and not first_payment_recorded else None
+    return next(
+        d
+        for d in charge_dates(sub)
+        if d > today and not already_covered(sub, d, last_processed)
+    )

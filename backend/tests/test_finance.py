@@ -3,6 +3,8 @@ from decimal import Decimal
 from concurrent.futures import ThreadPoolExecutor
 import pytest
 
+from app.finance import add_months
+
 P = "/api/v1"
 
 
@@ -59,15 +61,15 @@ def tx(c, amount="100.00", type="credit", day="2026-11-05", **kw):
 def sub(c, day="2026-11-15", **kw):
     return c.post(
         P + "/subscriptions",
-        json=dict(
-            name="Music",
-            subcategory="Streaming",
-            amount="100.00",
-            start_date=day,
-            payment_method="UPI",
-            first_payment_made=True,
+        json={
+            "name": "Music",
+            "subcategory": "Streaming",
+            "amount": "100.00",
+            "start_date": day,
+            "payment_method": "UPI",
+            "first_payment_made": True,
             **kw,
-        ),
+        },
     )
 
 
@@ -228,14 +230,14 @@ def test_future_and_prestart_transactions_rejected(client):
     assert tx(client, day="2026-10-31").status_code == 422
 
 
-def test_thirty_day_billing_no_duplicates_tombstones(client, clock):
+def test_monthly_billing_no_duplicates_tombstones(client, clock):
     clock[0] = date(2027, 1, 31)
     s = ok(sub(client, "2027-01-31"), 201)
     clock[0] = date(2027, 4, 1)
     ok(client.post(P + "/subscriptions/process"))
     rows = ok(client.get(P + "/expenses"))["items"]
-    assert {r["date"] for r in rows} == {"2027-01-31", "2027-03-02", "2027-04-01"}
-    feb = next(r for r in rows if r["date"] == "2027-03-02")
+    assert {r["date"] for r in rows} == {"2027-01-31", "2027-02-28", "2027-03-31"}
+    feb = next(r for r in rows if r["date"] == "2027-02-28")
     ok(client.delete(f"{P}/expenses/{feb['id']}?confirm=true"))
     ok(client.post(P + "/subscriptions/process"))
     ok(client.post(P + "/subscriptions/process"))
@@ -252,7 +254,7 @@ def test_pause_resume_skips_paused_months(client, clock):
     ok(client.post(P + "/subscriptions/process"))
     assert {r["date"] for r in ok(client.get(P + "/expenses"))["items"]} == {
         "2026-11-15",
-        "2027-02-13",
+        "2027-02-15",
     }
 
 
@@ -457,14 +459,14 @@ def test_regular_overspending_allowed_and_warning_thresholds(client):
     assert dash(client)["remaining"] == -100
 
 
-def test_thirty_days_crosses_leap_february(client, clock):
+def test_monthly_renewal_crosses_leap_february(client, clock):
     clock[0] = date(2028, 1, 31)
     ok(sub(client, "2028-01-31"), 201)
     clock[0] = date(2028, 3, 1)
     ok(client.post(P + "/subscriptions/process"))
     assert {r["date"] for r in ok(client.get(P + "/expenses"))["items"]} == {
         "2028-01-31",
-        "2028-03-01",
+        "2028-02-29",
     }
 
 
@@ -508,7 +510,7 @@ def test_unpaid_first_payment_and_tracking_date_anchor(client, clock):
     ]
 
 
-def test_fixed_interval_preserves_legacy_processed_history(client, clock):
+def test_calendar_renewals_preserve_legacy_processed_history(client, clock):
     clock[0] = date(2026, 11, 15)
     subscription = ok(sub(client), 201)
     backup = ok(client.post(P + "/backups"))
@@ -535,7 +537,7 @@ def test_fixed_interval_preserves_legacy_processed_history(client, clock):
         "2026-11-15",
         "2027-01-31",
     }
-    clock[0] = date(2027, 2, 13)
+    clock[0] = date(2027, 2, 15)
     ok(client.post(P + "/subscriptions/process"))
     assert ok(client.get(P + "/expenses"))["total"] == 3
     assert ok(client.get(P + "/subscriptions"))[0]["next_charge"] == "2027-03-15"
@@ -639,7 +641,7 @@ def test_future_calendar_browsing_does_not_allow_future_expenses(client, clock):
     assert client.get(P + "/calendar", params={"month": "2026-10"}).status_code == 422
 
 
-def test_explicit_upcoming_payment_uses_due_date_then_thirty_days(client, clock):
+def test_explicit_upcoming_payment_uses_due_date_then_same_day_monthly(client, clock):
     clock[0] = date(2026, 11, 1)
     response = client.post(P + "/subscriptions", json={
         "name": "YT Premium", "subcategory": "Streaming", "amount": "149", "start_date": "2026-11-01",
@@ -653,8 +655,8 @@ def test_explicit_upcoming_payment_uses_due_date_then_thirty_days(client, clock)
     assert ok(client.get(P + "/expenses"))["total"] == 0
     for day, next_day, count in [
         (date(2026, 11, 22), "2026-12-22", 1),
-        (date(2026, 12, 22), "2027-01-21", 2),
-        (date(2027, 1, 21), "2027-02-20", 3),
+        (date(2026, 12, 22), "2027-01-22", 2),
+        (date(2027, 1, 22), "2027-02-22", 3),
     ]:
         clock[0] = day
         for _ in range(2):
@@ -662,7 +664,7 @@ def test_explicit_upcoming_payment_uses_due_date_then_thirty_days(client, clock)
         assert ok(client.get(P + "/expenses"))["total"] == count
         assert ok(client.get(P + "/subscriptions"))[0]["next_charge"] == next_day
     assert {r["date"] for r in ok(client.get(P + "/expenses"))["items"]} == {
-        "2026-11-22", "2026-12-22", "2027-01-21",
+        "2026-11-22", "2026-12-22", "2027-01-22",
     }
 
 
@@ -740,10 +742,11 @@ def test_legacy_backup_retains_explicit_billing_schedule(client, clock, version)
         "first_billing_date": "2026-11-22", "payment_method": "UPI",
     }), 201)
     backup = ok(client.post(P + "/backups"))
-    assert backup["version"] == 6
+    assert backup["version"] == 7
     backup["version"] = version
     subscription = backup["tables"]["subscriptions"][0]
     subscription.pop("billing_months")
+    subscription.pop("next_month_budget")
     if version == 3:
         subscription.pop("one_cycle")
     ok(client.post(P + "/backups/restore", json={"confirmation": "RESTORE", "backup": backup}))
@@ -766,6 +769,7 @@ def test_version_one_backup_preserves_legacy_schedule(client, clock):
         subscription.pop("subcategory")
         subscription.pop("one_cycle")
         subscription.pop("billing_months")
+        subscription.pop("next_month_budget")
     ok(client.post(P + "/backups/restore", json={"confirmation": "RESTORE", "backup": backup}))
     listed = ok(client.get(P + "/subscriptions"))[0]
     assert listed["next_charge"] == "2026-12-01"
@@ -895,17 +899,17 @@ def test_one_cycle_paid_then_extended_and_limited_again(client, clock):
     ok(client.patch(url, json=details))
     assert ok(client.get(P + "/subscriptions"))[0]["one_cycle"] is True
     ok(client.patch(url, json={**details, "one_cycle": False}))
-    assert ok(client.get(P + "/subscriptions"))[0]["next_charge"] == "2027-02-06"
+    assert ok(client.get(P + "/subscriptions"))[0]["next_charge"] == "2027-02-08"
     assert ok(client.get(P + "/expenses"))["total"] == 1
 
-    clock[0] = date(2027, 2, 6)
+    clock[0] = date(2027, 2, 8)
     assert ok(client.post(P + "/subscriptions/process"))["generated"] == 1
 
     clock[0] = date(2027, 3, 8)  # The next renewal would be due today.
     ok(client.patch(url, json={**details, "one_cycle": True}))
     assert ok(client.get(P + "/subscriptions"))[0]["next_charge"] is None
     assert {e["date"] for e in ok(client.get(P + "/expenses"))["items"]} == {
-        "2026-11-08", "2027-02-06",
+        "2026-11-08", "2027-02-08",
     }
 
 
@@ -939,12 +943,10 @@ def test_long_billing_cycles_track_paid_and_renewal_dates(
     client, clock, billing_months, one_cycle
 ):
     paid = date(2026, 11, 8)
-    interval = timedelta(days=billing_months * 30)
-    due = paid + interval
+    due = add_months(paid, billing_months)
     clock[0] = paid
     ok(sub(client, paid.isoformat(), billing_months=billing_months, one_cycle=one_cycle), 201)
     plan = ok(client.get(P + "/subscriptions"))[0]
-    assert plan["billing_interval_days"] == interval.days
     assert plan["next_charge"] == (None if one_cycle else due.isoformat())
 
     clock[0] = due - timedelta(days=1)
@@ -954,7 +956,7 @@ def test_long_billing_cycles_track_paid_and_renewal_dates(
     assert ok(client.post(P + "/subscriptions/process"))["generated"] == 0
     assert ok(client.get(P + "/expenses"))["total"] == (1 if one_cycle else 2)
     assert ok(client.get(P + "/subscriptions"))[0]["next_charge"] == (
-        None if one_cycle else (due + interval).isoformat()
+        None if one_cycle else add_months(due, billing_months).isoformat()
     )
 
 
@@ -985,7 +987,7 @@ def test_scheduled_six_month_plan_keeps_interval_when_one_cycle_is_lifted(client
     ok(client.patch(f"{P}/subscriptions/{plan['id']}", json={**details, "one_cycle": False}))
     restored = ok(client.get(P + "/subscriptions"))[0]
     assert restored["billing_months"] == 6
-    assert restored["next_charge"] == (due + timedelta(days=360)).isoformat()
+    assert restored["next_charge"] == "2027-11-22"
     assert [e["date"] for e in ok(client.get(P + "/expenses"))["items"]] == [due.isoformat()]
 
 

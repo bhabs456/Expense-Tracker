@@ -1,6 +1,6 @@
 # Paisa — Personal Expense Tracker
 
-A private local application built from the finalized 75 decisions, with subsequent user-requested refinements. Subscription billing was updated on 31 October 2026 to fixed 30-day cycles; this replaces the earlier calendar-month billing decisions. Next.js App Router, TypeScript, Tailwind CSS and Recharts; FastAPI and SQLAlchemy; PostgreSQL in Docker Compose. There is no login, bank integration, cloud service, external font, or runtime internet dependency.
+A private local application built from the finalized 75 decisions, with subsequent user-requested refinements. Since 31 December 2026 subscriptions renew on the same date each month, replacing the fixed 30-day cycles. Next.js App Router, TypeScript, Tailwind CSS and Recharts; FastAPI and SQLAlchemy; PostgreSQL in Docker Compose. There is no login, bank integration, cloud service, external font, or runtime internet dependency.
 
 ## Start the complete application
 
@@ -50,7 +50,7 @@ Tracking starts **1 November 2026**, with zero opening savings. As of 30 October
 2. That confirmed October receipt funds November, even if received late. Pending receipts contribute ₹0.
 3. From November 1, enter one or more expenses through Add Expense → Add another → Save all expenses.
 4. For savings-funded purchases, check Paid from savings or use Savings Transactions → Add transaction → Debit. Add bonuses or gifts as credits there.
-5. Add a subscription and choose its next payment date. Not paid yet records the first charge when that date arrives, then every 30 days. Already paid lets you choose the actual payment date (default today) and an editable next payment date (default payment date + 30 days). Matching paid expenses require explicit selection to avoid duplicates.
+5. Add a subscription and choose its next payment date. Not paid yet records the first charge when that date arrives, then on the same date each month. Already paid lets you choose the actual payment date (default today) and an editable next payment date (default: the same date one month later). Matching paid expenses require explicit selection to avoid duplicates.
 6. Create a manual backup in Settings regularly.
 
 There is no seeded personal financial data. Category and payment choices are predefined; see `backend/app/catalog.py`. The precise category taxonomy was not specified in the requirements, so the implementation supplies common categories with subcategories, plus Bonus/Gift/Other credit sources.
@@ -59,6 +59,7 @@ There is no seeded personal financial data. Category and payment choices are pre
 
 - Money is calculated with Python Decimal and stored as PostgreSQL NUMERIC(14,2). API input rejects more than two decimal places. JSON backups preserve money as exact strings.
 - A confirmed stipend's **earning month + one month** determines the funded budget. Receipt date never changes allocation.
+- **Month-end purchases:** the stipend usually arrives on the last working day and funds the next month. From that day until the month ends, an expense can be marked **Paid from** next month's budget. It keeps its real date in History, Calendar, weekly totals and Trips, but counts in next month's spending and savings. The default is the current month's budget. See `docs/savings-rules.md`.
 - Net regular spending is original expense minus all linked refunds. A later refund recalculates the original expense's month.
 - Completed monthly savings are budget minus net regular spending. They become available on the first day of the next month.
 - Accumulated savings are all completed monthly savings since November 2026, plus ledger credits minus ledger debits. Current-month projected savings are separate.
@@ -71,13 +72,15 @@ There is no seeded personal financial data. Category and payment choices are pre
 
 ## Subscriptions
 
-Adding a subscription does not itself create an expense. With **Not paid yet**, choose the first upcoming payment date. For example, add YouTube Premium on 1 November with its next payment on 22 November: no expense on 1 November, then charges on 22 November, 22 December and 21 January, every 30 days.
+Adding a subscription does not itself create an expense. With **Not paid yet**, choose the first upcoming payment date. For example, add YouTube Premium on 1 November with its next payment on 22 November: no expense on 1 November, then charges on 22 November, 22 December and 22 January, on the same date each month. A plan paid on the 31st uses the last day of shorter months, then returns to the 31st.
 
-With **Already paid**, choose the actual payment date (defaults to today). The next payment defaults to that date + 30 days and can be edited during setup to match an existing provider's schedule. The initial expense uses the selected actual payment date, not the date the subscription is entered into the app. Future paid dates are blocked. Upcoming unpaid dates must be today or later. A charge due today is recorded immediately, once.
+With **Already paid**, choose the actual payment date (defaults to today). The next payment defaults to the same date one month later (or 3, 6, 9 or 12 months for longer cycles) and can be edited during setup to match an existing provider's schedule. The initial expense uses the selected actual payment date, not the date the subscription is entered into the app. Future paid dates are blocked. Upcoming unpaid dates must be today or later. A charge due today is recorded immediately, once.
 
 The backend catches up due charges at startup/every 60 seconds, and the frontend also requests processing when opened. There is no charge while the app is stopped; due occurrences are dated correctly when processing resumes. Unique occurrences and deletion tombstones prevent duplicates. Pause/resume skips paused occurrences and retains the schedule anchor. Price changes affect future charges only; deleting a subscription preserves historical expenses.
 
-Migration `0002` adds the explicit first scheduled charge date. Existing subscriptions retain their prior start-date + 30-day schedule and recorded history. The old billing_day field remains for compatibility and does not drive billing. That upgrade introduced backup format version 2; version-1 backups remain restorable with their original schedules. No existing financial records are deleted or reset by this upgrade.
+A one-cycle subscription shows as **Inactive** once its payment is recorded, with the date it is paid until. Turn off One billing cycle in Edit to renew it. A subscription first paid from next month's budget keeps doing so when a renewal falls on or after that month's stipend date.
+
+Migration `0002` adds the explicit first scheduled charge date. Existing subscriptions retain their prior start-date + 30-day schedule and recorded history. The old billing_day field remains for compatibility and does not drive billing. That upgrade introduced backup format version 2; version-1 backups remain restorable with their original schedules. No existing financial records are deleted or reset by this upgrade. Migration `0008` moves default 30-day renewals that have not been charged yet to the calendar date; past charges are unchanged.
 
 ## Backup and restore
 
@@ -91,7 +94,7 @@ Restore requires selecting a JSON file, typing `RESTORE`, and accepting a replac
 2. Writes a safety snapshot of the current records to `backups/safety-*.json`, flushes it to disk, and confirms that write succeeded.
 3. Replaces the records in one PostgreSQL transaction and repairs ID sequences.
 
-An invalid file or failed safety-backup write leaves live records unchanged. Safety files are downloadable from Settings. They include the prior settings, refunds and subscription tombstones. Backups contain private financial data; store them appropriately. New backups use format version 6, which includes Trips. Versions 1 to 5 remain restorable, with a 20 MB restore limit. This is a logical application backup, not a replacement for an independently stored copy.
+An invalid file or failed safety-backup write leaves live records unchanged. Safety files are downloadable from Settings. They include the prior settings, refunds and subscription tombstones. Backups contain private financial data; store them appropriately. New backups use format version 7, which includes the budget choice. Versions 1 to 6 remain restorable, with a 20 MB restore limit. This is a logical application backup, not a replacement for an independently stored copy.
 
 ## Frontend structure
 

@@ -1,12 +1,17 @@
 export type Money = string | number;
 export type TransactionType = "credit" | "debit";
 export type Theme = "light" | "dark" | "system";
+export interface BudgetWindow {
+  start: string;
+  end: string;
+}
 export interface Catalog {
   categories: Record<string, string[]>;
   payment_methods: string[];
   savings_sources: string[];
   tracking_start: string;
   today: string;
+  next_budget_windows: BudgetWindow[];
 }
 export interface Preferences {
   id: number;
@@ -25,6 +30,7 @@ export interface ExpenseInput {
   payment_method: string;
   notes: string;
   trip_id?: number | null;
+  next_month_budget?: boolean;
 }
 export interface BatchRow extends ExpenseInput {
   savings_funded: boolean;
@@ -40,6 +46,7 @@ export interface Expense extends ExpenseInput {
   id: number;
   trip_name?: string | null;
   subscription_id: number | null;
+  budget_month: string;
   refunded_amount: Money;
   net_amount: Money;
   refunds: Refund[];
@@ -96,6 +103,7 @@ export interface WeeklySummary {
 export interface DashboardSummary extends MonthlySummary {
   week: WeeklySummary;
   today_spending: Money;
+  paid_from_next_budget: Money;
   recent: Expense[];
   accumulated_savings: Money;
   minimum_goal: Money;
@@ -144,6 +152,7 @@ export interface SubscriptionInput {
   billing_months: BillingMonths;
   first_billing_date: string;
   existing_expense_id: number | null;
+  next_month_budget: boolean;
 }
 export type SubscriptionEdit = Pick<
   SubscriptionInput,
@@ -159,12 +168,14 @@ export interface Subscription extends SubscriptionEdit {
   start_date: string;
   billing_day: number;
   billing_months: BillingMonths;
-  billing_interval_days: number;
   first_billing_date: string;
   first_payment_date: string;
   first_payment_status: "paid" | "not_recorded" | "deleted" | "scheduled";
   status: "active" | "paused" | "canceled";
   next_charge: string | null;
+  next_month_budget: boolean;
+  inactive: boolean;
+  paid_until: string | null;
 }
 export interface BackupFile {
   name: string;
