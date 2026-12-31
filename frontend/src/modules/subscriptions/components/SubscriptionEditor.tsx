@@ -7,6 +7,8 @@ import { Field } from "@/components/ui/Primitives";
 import { useWorkspace } from "@/components/layouts/WorkspaceProvider";
 import { useMutation } from "@/hooks/useMutation";
 import { ApiError } from "@/services/api";
+import { BudgetChoice } from "@/components/shared/BudgetChoice";
+import { addMonths, canUseNextBudget, renewalAfter } from "@/utils/budget";
 import { TRACKING_START } from "@/constants/finance";
 import { money, todayInIndia, afterDays } from "@/utils/format";
 import type {
@@ -47,10 +49,10 @@ export function SubscriptionEditor({
     billing_months: subscription?.billing_months ?? 1,
     first_billing_date:
       subscription?.first_billing_date ||
-      afterDays(today < TRACKING_START ? TRACKING_START : today, 30),
+      addMonths(today < TRACKING_START ? TRACKING_START : today, 1),
     existing_expense_id: null,
+    next_month_budget: false,
   });
-  const intervalDays = value.billing_months * 30;
   const paidSingleCycle = value.one_cycle && value.first_payment_made;
   const change = <K extends keyof SubscriptionInput>(
     key: K,
@@ -58,18 +60,21 @@ export function SubscriptionEditor({
   ) => {
     const next = { ...value, [key]: v };
     if (key === "category") next.subcategory = "";
+    if (key === "start_date" || key === "first_payment_made")
+      next.next_month_budget = false;
     const updateDefaultRenewal =
       key === "billing_months" &&
       value.first_payment_made &&
-      value.first_billing_date === afterDays(value.start_date, intervalDays);
+      value.first_billing_date ===
+        addMonths(value.start_date, value.billing_months);
     if (
       key === "start_date" ||
       key === "first_payment_made" ||
       updateDefaultRenewal
     ) {
-      next.first_billing_date = afterDays(
+      next.first_billing_date = addMonths(
         next.start_date,
-        next.first_payment_made ? next.billing_months * 30 : 30,
+        next.first_payment_made ? next.billing_months : 1,
       );
     }
     if (key !== "existing_expense_id") {
@@ -102,7 +107,7 @@ export function SubscriptionEditor({
                 : await subscriptionService.create({
                     ...value,
                     first_billing_date: paidSingleCycle
-                      ? afterDays(value.start_date, intervalDays)
+                      ? addMonths(value.start_date, value.billing_months)
                       : value.first_billing_date,
                   });
             } catch (e) {
@@ -197,8 +202,7 @@ export function SubscriptionEditor({
             >
               {BILLING_MONTHS.map((months) => (
                 <option key={months} value={months}>
-                  {months} {months === 1 ? "month" : "months"} ({months * 30}{" "}
-                  days)
+                  {months} {months === 1 ? "month" : "months"}
                 </option>
               ))}
             </select>
@@ -262,6 +266,17 @@ export function SubscriptionEditor({
                 />
               </Field>
             )}
+            {value.first_payment_made &&
+              canUseNextBudget(
+                catalog?.next_budget_windows,
+                value.start_date,
+              ) && (
+                <BudgetChoice
+                  date={value.start_date}
+                  value={value.next_month_budget}
+                  onChange={(next) => change("next_month_budget", next)}
+                />
+              )}
             {!paidSingleCycle && (
               <Field
                 label={
@@ -298,7 +313,7 @@ export function SubscriptionEditor({
             <small>
               {value.one_cycle
                 ? "No automatic renewal."
-                : `Then ${afterDays(value.first_billing_date, intervalDays)}, continuing every ${intervalDays} days.`}
+                : `Then ${renewalAfter(value.start_date, value.first_billing_date, value.billing_months)}, continuing on the same date every ${value.billing_months === 1 ? "month" : `${value.billing_months} months`}.`}
             </small>
           </div>
         )}
@@ -308,7 +323,7 @@ export function SubscriptionEditor({
             <b>{subscription.next_charge || "No active renewal"}</b>
             {!value.one_cycle && (
               <small>
-                Every {intervalDays} days from the first scheduled charge.
+                Renews on the same date. Shorter months use their last day.
               </small>
             )}
           </div>

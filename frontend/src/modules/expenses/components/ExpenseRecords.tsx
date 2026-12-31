@@ -4,6 +4,7 @@ import { Pencil, Trash2 } from "lucide-react";
 import { Empty } from "@/components/ui/Primitives";
 import { useMutation } from "@/hooks/useMutation";
 import { money } from "@/utils/format";
+import { budgetName } from "@/utils/budget";
 import type { Expense } from "@/types/finance";
 import { expenseService } from "../services/expenseService";
 import { ExpenseEditor, RefundEditor } from "./ExpenseEditor";
@@ -38,6 +39,9 @@ export function ExpenseRecords({ rows }: { rows: Expense[] }) {
                     <small>
                       {r.notes || "—"}
                       {r.subscription_id ? " · Subscription" : ""}
+                      {r.next_month_budget
+                        ? ` · ${budgetName(r.date, 1)} budget`
+                        : ""}
                       {r.trip_name ? ` · Trip: ${r.trip_name}` : ""}
                     </small>
                   </td>

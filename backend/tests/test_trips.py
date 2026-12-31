@@ -197,7 +197,7 @@ def test_trip_backup_restore_preserves_trip_pins(client):
     ).json()["items"][0]
 
     backup = client.post("/api/v1/backups").json()
-    assert backup["version"] == 6
+    assert backup["version"] == 7
     assert "trips" in backup["tables"]
 
     restored = client.post(

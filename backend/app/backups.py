@@ -25,7 +25,7 @@ from .schemas import (
     SubscriptionEdit,
     TripIn,
 )
-from .finance import START, shift, record
+from .finance import START, legacy_first_charge, shift, record
 from .catalog import CATEGORIES, PAYMENTS, SOURCES, SUBCATEGORY_RENAMES
 from .taxonomy_v11 import historical_classification, known_historical_pair
 
@@ -44,7 +44,7 @@ def encode(v):
 def snapshot(db):
     return {
         "format": "personal-expense-tracker",
-        "version": 6,
+        "version": 7,
         "created_at": datetime.now(timezone.utc).isoformat(),
         "tables": {
             m.__tablename__: [record(r) for r in db.scalars(select(m).order_by(m.id))]
@@ -99,7 +99,7 @@ def weekly_backup(db, now=None):
 class Envelope(BaseModel):
     model_config = ConfigDict(extra="forbid")
     format: Literal["personal-expense-tracker"]
-    version: Literal[1, 2, 3, 4, 5, 6]
+    version: Literal[1, 2, 3, 4, 5, 6, 7]
     created_at: datetime
     tables: dict[str, list[dict]]
 
@@ -159,6 +159,12 @@ def validated(data):
                 raw = {**raw, "one_cycle": False}
             if m == Subscription and env.version < 5 and "billing_months" not in raw:
                 raw = {**raw, "billing_months": 1}
+            if (
+                m in (Expense, Subscription)
+                and env.version < 7
+                and "next_month_budget" not in raw
+            ):
+                raw = {**raw, "next_month_budget": False}
             if set(raw) != fields:
                 raise ValueError(f"Invalid fields in {m.__tablename__}")
             if type(raw["id"]) is not int or raw["id"] < 1 or raw["id"] in seen:
@@ -180,6 +186,11 @@ def validated(data):
                 schema.model_validate(
                     {k: v for k, v in row.items() if k in schema.model_fields}
                 )
+            if (
+                m in (Expense, Subscription)
+                and type(row["next_month_budget"]) is not bool
+            ):
+                raise ValueError("Invalid budget choice")
             if m in (Expense, SavingsTransaction):
                 if row["date"] < START:
                     raise ValueError("Transaction before tracking start")
@@ -253,6 +264,12 @@ def validated(data):
             linked.add(e["id"])
         elif r["expense_id"] is not None:
             raise ValueError("Non-generated occurrence cannot link an expense")
+    if env.version < 7:
+        processed = {}
+        for r in result[Occurrence]:
+            processed.setdefault(r["subscription_id"], set()).add(r["billing_date"])
+        for r in result[Subscription]:
+            r["first_billing_date"] = legacy_first_charge(r, processed.get(r["id"]))
     # Validate FK/unique/check constraints in a separate disposable database.
     test = create_engine("sqlite://")
 

@@ -54,6 +54,8 @@ class Expense(Base):
     trip_id: Mapped[int | None] = mapped_column(
         ForeignKey("trips.id", ondelete="SET NULL"), nullable=True, index=True
     )
+    # The purchase keeps its real date but is charged to the following month.
+    next_month_budget: Mapped[bool] = mapped_column(Boolean, default=False)
     __table_args__ = (CheckConstraint("amount > 0"),)
 
 
@@ -110,6 +112,8 @@ class Subscription(Base):
     status: Mapped[str] = mapped_column(String(20), default="active")
     one_cycle: Mapped[bool] = mapped_column(Boolean, default=False)
     billing_months: Mapped[int] = mapped_column(Integer, default=1, server_default="1")
+    # Renewals use next month's budget when its stipend has already arrived.
+    next_month_budget: Mapped[bool] = mapped_column(Boolean, default=False)
     __table_args__ = (
         CheckConstraint(
             "amount > 0 AND billing_day BETWEEN 1 AND 31 AND status IN ('active','paused','canceled')"

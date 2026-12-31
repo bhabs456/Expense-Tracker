@@ -40,3 +40,18 @@ The Calendar page can browse future months from the November 2026 tracking start
 Backend catalog, validation/backup compatibility, computed savings summary and focused financial tests. Frontend shared expense/month inputs, savings breakdown, dashboard/analytics/settings text and Calendar month browsing.
 
 The update is in the running local app and refreshed source archive. It has not been pushed to GitHub as part of this change.
+
+## Month-end purchases from the new stipend — 31 December 2026
+
+The stipend arrives on the last working day of its earning month and funds the following month. A purchase made after it arrives can be paid from either budget:
+
+| Purchase on 31 December | Date shown | Counts in |
+|---|---|---|
+| Default | 31 December | December |
+| Marked as paid from January's budget | 31 December | January |
+
+- The choice is available for purchase dates from the confirmed stipend's received date to the end of its earning month. If it arrives on Friday 29 January, that covers 29 to 31 January. No holiday calendar is needed. A stipend received after its earning month offers no choice.
+- It depends on the purchase date, so it still works when the expense is entered later.
+- Budget, spending, categories and monthly savings follow the budget month. History, Calendar, weekly totals, today's spending and Trips follow the real date. Refunds return to the budget that paid.
+- Savings-funded purchases and savings credits do not use a monthly budget, so they have no choice.
+- Changing or deleting the stipend later does not alter choices already saved.

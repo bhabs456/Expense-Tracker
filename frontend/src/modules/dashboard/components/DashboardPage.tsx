@@ -15,6 +15,7 @@ import { CategoryChart } from "@/components/shared/Charts";
 import { ExpenseRecords } from "@/modules/expenses";
 import { useResource } from "@/hooks/useResource";
 import { defaultMonth, money, weekLabel } from "@/utils/format";
+import { budgetName } from "@/utils/budget";
 import { useWorkspace } from "@/components/layouts/WorkspaceProvider";
 import { dashboardService } from "../services/dashboardService";
 export function DashboardPage() {
@@ -70,6 +71,16 @@ export function DashboardPage() {
               hint="Regular expenses only"
             />
           </div>
+          {Number(d.paid_from_next_budget) > 0 && (
+            <section className="panel">
+              {" "}
+              <p className="muted">
+                {money(d.paid_from_next_budget)} spent in {budgetName(month)} is
+                already paid from {budgetName(month, 1)}’s budget. It is not
+                counted in net spending above.
+              </p>
+            </section>
+          )}
           {Number(d.usage_percent) >= 80 && (
             <Alert variant="warning">
               {Number(d.usage_percent) >= 100

@@ -71,6 +71,17 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     };
   }, [initializationAttempt]);
   useEffect(() => {
+    // A saved stipend changes when next month's budget can be used.
+    if (!revision) return;
+    let active = true;
+    request<Catalog>("/catalog")
+      .then((c) => active && setCatalog(c))
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [revision]);
+  useEffect(() => {
     const tick = () =>
       request<{ generated: number }>("/subscriptions/process", "POST")
         .then((r) => {

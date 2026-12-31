@@ -34,6 +34,7 @@ export function ExpenseEditor({
         }}
       >
         <ExpenseFields
+          budgetChoice
           value={value}
           onChange={(v) => {
             setValue(v);
@@ -117,7 +118,9 @@ export function RefundEditor({
             />
           </Field>
         </div>
-        <p className="muted">Recalculates the original expense’s month.</p>
+        <p className="muted">
+          Recalculates the budget that paid for this expense.
+        </p>
         <div className="form-footer">
           <button type="button" onClick={onClose}>
             Cancel

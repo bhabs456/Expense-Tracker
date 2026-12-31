@@ -12,6 +12,7 @@ import { useResource } from "@/hooks/useResource";
 import { useMutation } from "@/hooks/useMutation";
 import { money } from "@/utils/format";
 import type { Subscription } from "@/types/finance";
+import { sortSubscriptions } from "@/utils/subscription";
 import { subscriptionService } from "../services/subscriptionService";
 import { SubscriptionEditor } from "./SubscriptionEditor";
 export function SubscriptionsPage() {
@@ -40,7 +41,7 @@ export function SubscriptionsPage() {
         <Loading />
       ) : data?.length ? (
         <div className="subscription-grid">
-          {data.map((r) => (
+          {sortSubscriptions(data).map((r) => (
             <section className="panel subscription-card" key={r.id}>
               <div className="panel-heading">
                 <div className="subscription-icon">
@@ -48,10 +49,11 @@ export function SubscriptionsPage() {
                 </div>
                 <span
                   className={
-                    "pill " + (r.status === "active" ? "positive" : "")
+                    "pill " +
+                    (r.status === "active" && !r.inactive ? "positive" : "")
                   }
                 >
-                  {r.status}
+                  {r.inactive ? "inactive" : r.status}
                 </span>
               </div>
               <h2>{r.name}</h2>
@@ -60,7 +62,9 @@ export function SubscriptionsPage() {
                 <small>
                   {r.one_cycle
                     ? " one time"
-                    : ` / ${r.billing_interval_days} days`}
+                    : r.billing_months === 1
+                      ? " / month"
+                      : ` / ${r.billing_months} months`}
                 </small>
               </strong>
               <p>
@@ -90,6 +94,12 @@ export function SubscriptionsPage() {
                   {r.next_charge ||
                     (r.one_cycle && r.status === "active" ? "No renewal" : "—")}
                 </dd>
+                {r.paid_until && (
+                  <>
+                    <dt>Paid until</dt>
+                    <dd>{r.paid_until}</dd>
+                  </>
+                )}
                 <dt>First payment date</dt>
                 <dd>{r.first_payment_date}</dd>
                 {!r.one_cycle && (
@@ -101,7 +111,7 @@ export function SubscriptionsPage() {
               </dl>
               <div className="subscription-actions">
                 <button onClick={() => setEditor(r)}>Edit</button>
-                {r.status !== "canceled" && (
+                {r.status !== "canceled" && !r.inactive && (
                   <>
                     <button
                       disabled={busy}

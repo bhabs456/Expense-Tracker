@@ -11,7 +11,7 @@ from fastapi.responses import JSONResponse
 from fastapi.encoders import jsonable_encoder
 from fastapi.middleware.cors import CORSMiddleware
 from starlette.middleware.trustedhost import TrustedHostMiddleware
-from sqlalchemy import select, delete, text
+from sqlalchemy import select, delete, func, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 from .db import get_db, SessionLocal
@@ -139,6 +139,8 @@ def get(db, cls, id):
 def valid_expense(p, savings=False):
     if p.date < START:
         fail("Tracking begins November 1, 2026")
+    if savings and p.next_month_budget:
+        fail("Savings transactions do not use a monthly budget")
     allowed = (
         SOURCES if savings and getattr(p, "type", None) == "credit" else CATEGORIES
     )
@@ -152,9 +154,24 @@ def valid_expense(p, savings=False):
         fail("Savings credits use a source without a subcategory")
 
 
+def valid_budget_choice(db, p):
+    if p.next_month_budget and not can_use_next_budget(db, p.date):
+        fail(
+            "Next month's budget can be used only from the day its stipend "
+            "arrives until the end of that month"
+        )
+
+
 def valid_trip(db, trip_id):
     if trip_id is not None:
         get(db, Trip, trip_id)
+
+
+SAVINGS_ONLY_INPUT = {
+    "confirm_duplicates",
+    "confirm_negative_savings",
+    "next_month_budget",
+}
 
 
 def valid_classification(p):
@@ -224,13 +241,16 @@ def health(db: DB):
 
 
 @app.get("/api/v1/catalog")
-def catalog():
+def catalog(db: DB):
     return {
         "categories": CATEGORIES,
         "payment_methods": PAYMENTS,
         "savings_sources": SOURCES,
         "tracking_start": START,
         "today": today(),
+        "next_budget_windows": [
+            {"start": start, "end": end} for start, end in next_budget_windows(db)
+        ],
     }
 
 
@@ -253,15 +273,23 @@ def dashboard(db: DB, month: str | None = None):
     d = parse_month(month) if month else max(START, as_of.replace(day=1))
     all_rows = expense_rows(db)
     summary = monthly(db, d, all_rows)
-    rows = [r for r in all_rows if r["date"].replace(day=1) == d]
+    dated = [r for r in all_rows if r["date"].replace(day=1) == d]
+    recent = [
+        r
+        for r in all_rows
+        if r["date"].replace(day=1) == d or budget_month(r) == d
+    ]
     cfg = settings(db)
     return {
         **summary,
         "week": weekly(all_rows, week_start(as_of)),
         "today_spending": sum(
-            (r["net_amount"] for r in rows if r["date"] == as_of), ZERO
+            (r["net_amount"] for r in dated if r["date"] == as_of), ZERO
         ),
-        "recent": rows[:5],
+        "paid_from_next_budget": sum(
+            (r["net_amount"] for r in dated if r["next_month_budget"]), ZERO
+        ),
+        "recent": recent[:5],
         "accumulated_savings": savings_summary(db, as_of)["accumulated"],
         "minimum_goal": (
             summary["budget"] * cfg.minimum_savings_percent / 100
@@ -330,8 +358,9 @@ def add_batch(p: BatchIn, db: DB):
     for row in p.items:
         valid_expense(row)
         valid_trip(db, row.trip_id)
-        if row.savings_funded:
-            valid_trip(db, row.trip_id)
+        if row.savings_funded and row.next_month_budget:
+            fail("Savings-funded purchases do not use a monthly budget")
+        valid_budget_choice(db, row)
         key = (
             row.date,
             row.amount,
@@ -367,7 +396,10 @@ def add_batch(p: BatchIn, db: DB):
         )
     result = []
     for row in p.items:
-        values = row.model_dump(exclude={"savings_funded"})
+        excluded = {"savings_funded"}
+        if row.savings_funded:
+            excluded.add("next_month_budget")
+        values = row.model_dump(exclude=excluded)
         obj = (
             SavingsTransaction(**values, type="debit")
             if row.savings_funded
@@ -386,6 +418,9 @@ def edit_expense(id: int, p: ExpenseIn, db: DB, confirm_duplicates: bool = False
     valid_expense(p)
     valid_trip(db, p.trip_id)
     e = get(db, Expense, id)
+    # An existing choice stays editable even if its stipend was changed later.
+    if not (e.next_month_budget and e.date == p.date):
+        valid_budget_choice(db, p)
     refunded = sum(
         (r.amount for r in db.scalars(select(Refund).where(Refund.expense_id == id))),
         ZERO,
@@ -464,6 +499,7 @@ def add_stipend(p: StipendIn, db: DB):
     s = Stipend(**p.model_dump())
     db.add(s)
     db.flush()
+    apply_budget_to_renewals(db, s)
     return record(s)
 
 
@@ -471,7 +507,13 @@ def add_stipend(p: StipendIn, db: DB):
 def edit_stipend(id: int, p: StipendIn, db: DB):
     if p.earning_month < shift(START, -1):
         fail("First earning month is October 2026")
-    return record(apply(get(db, Stipend, id), p.model_dump()))
+    s = get(db, Stipend, id)
+    newly_confirmed = p.confirmed and not s.confirmed
+    apply(s, p.model_dump())
+    db.flush()
+    if newly_confirmed:
+        apply_budget_to_renewals(db, s)
+    return record(s)
 
 
 @app.delete("/api/v1/stipends/{id}")
@@ -528,9 +570,7 @@ def add_transaction(p: SavingsIn, db: DB):
             409,
         )
     t = SavingsTransaction(
-        **p.model_dump(
-            exclude={"confirm_duplicates", "confirm_negative_savings"}
-        )
+        **p.model_dump(exclude=SAVINGS_ONLY_INPUT)
     )
     db.add(t)
     db.flush()
@@ -555,7 +595,7 @@ def edit_transaction(id: int, p: SavingsIn, db: DB):
     t = get(db, SavingsTransaction, id)
     apply(
         t,
-        p.model_dump(exclude={"confirm_duplicates", "confirm_negative_savings"}),
+        p.model_dump(exclude=SAVINGS_ONLY_INPUT),
     )
     negative_guard(db, p.confirm_negative_savings)
     return record(t)
@@ -783,6 +823,16 @@ def initial_payment_details(db, sub):
     }
 
 
+def paid_until(sub, first_payment):
+    """When a single paid cycle runs out."""
+    if not sub.one_cycle or first_payment["first_payment_status"] != "paid":
+        return None
+    first_due = first_charge_date(sub)
+    if first_payment["first_payment_date"] == first_due:
+        return add_months(first_due, sub.billing_months)
+    return first_due
+
+
 @app.get("/api/v1/subscriptions")
 def subscriptions(db: DB):
     as_of = today()
@@ -790,14 +840,24 @@ def subscriptions(db: DB):
     result = []
     for s in db.scalars(select(Subscription).order_by(Subscription.id.desc())):
         first_payment = initial_payment_details(db, s)
+        upcoming = upcoming_charge(
+            s,
+            as_of,
+            first_payment["first_payment_status"] in ("paid", "deleted"),
+            db.scalar(
+                select(func.max(Occurrence.billing_date)).where(
+                    Occurrence.subscription_id == s.id
+                )
+            ),
+        )
         result.append({
             **record(s),
             **first_payment,
-            "next_charge": next_charge(
-                s, as_of, first_payment["first_payment_status"] in ("paid", "deleted")
-            ),
-            "billing_interval_days": billing_interval_days(s),
+            "next_charge": upcoming if s.status == "active" else None,
             "first_billing_date": first_charge_date(s),
+            # A single payment that is recorded has nothing left to run.
+            "inactive": s.one_cycle and s.status != "canceled" and upcoming is None,
+            "paid_until": paid_until(s, first_payment),
         })
     return result
 
@@ -811,6 +871,13 @@ def add_subscription(p: SubscriptionIn, db: DB):
     valid_classification(p)
     if p.first_payment_made and p.start_date > today():
         fail("An already paid charge cannot have a future date")
+    if p.next_month_budget and not (
+        p.first_payment_made and can_use_next_budget(db, p.start_date)
+    ):
+        fail(
+            "Next month's budget can be used only for a payment made after "
+            "its stipend arrived"
+        )
     first_due = first_charge_date(p)
     if first_due < START or first_due < p.start_date:
         fail("The next payment cannot be before the subscription start date")
@@ -860,6 +927,8 @@ def add_subscription(p: SubscriptionIn, db: DB):
             db.add(e)
             db.flush()
         e.subscription_id = s.id
+        if p.next_month_budget:
+            e.next_month_budget = True
         db.add(
             Occurrence(
                 subscription_id=s.id,
