@@ -171,7 +171,10 @@ def validated(data):
                 if raw[col.name] is not None and isinstance(col.type, DateTime):
                     row[col.name] = datetime.fromisoformat(raw[col.name])
                 if isinstance(col.type, Numeric):
-                    row[col.name] = Decimal(str(raw[col.name]))
+                    if raw[col.name] is not None:
+                        row[col.name] = Decimal(str(raw[col.name]))
+                    elif not col.nullable:
+                        raise ValueError(f"{m.__tablename__}.{col.name} is required")
             if m in SCHEMAS:
                 schema = SCHEMAS[m]
                 schema.model_validate(
