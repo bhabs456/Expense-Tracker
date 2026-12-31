@@ -78,7 +78,7 @@ With **Already paid**, choose the actual payment date (defaults to today). The n
 
 The backend catches up due charges at startup/every 60 seconds, and the frontend also requests processing when opened. There is no charge while the app is stopped; due occurrences are dated correctly when processing resumes. Unique occurrences and deletion tombstones prevent duplicates. Pause/resume skips paused occurrences and retains the schedule anchor. Price changes affect future charges only; deleting a subscription preserves historical expenses.
 
-A one-cycle subscription shows as **Inactive** once its payment is recorded, with the date it is paid until. Turn off One billing cycle in Edit to renew it. A subscription first paid from next month's budget keeps doing so when a renewal falls on or after that month's stipend date.
+A one-cycle subscription stays **Active** through the date it is paid until, then shows as **Inactive**. Turn off One billing cycle in Edit to renew it. A subscription first paid from next month's budget keeps doing so when a renewal falls on or after that month's stipend date.
 
 Migration `0002` adds the explicit first scheduled charge date. Existing subscriptions retain their prior start-date + 30-day schedule and recorded history. The old billing_day field remains for compatibility and does not drive billing. That upgrade introduced backup format version 2; version-1 backups remain restorable with their original schedules. No existing financial records are deleted or reset by this upgrade. Migration `0008` moves default 30-day renewals that have not been charged yet to the calendar date; past charges are unchanged.
 
