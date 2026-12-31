@@ -259,12 +259,17 @@ def test_current_backup_keeps_the_budget_choice(new_year_eve):
     assert restore(c, backup).status_code == 422
 
 
-def test_finished_single_payment_is_inactive_until_renewed(client, clock):
+def test_single_payment_is_active_until_its_paid_period_ends(client, clock):
     clock[0] = date(2026, 12, 26)
     ok(sub(client, "2026-12-26", name="Once", one_cycle=True), 201)
     ok(sub(client, "2026-12-26", name="Monthly", amount="50"), 201)
     once, monthly = listed(client, "Once"), listed(client, "Monthly")
-    assert once["inactive"] and once["paid_until"] == "2027-01-26"
+    assert not once["inactive"] and once["next_charge"] is None
+    assert once["paid_until"] == "2027-01-26"
+    clock[0] = date(2027, 1, 26)
+    assert not listed(client, "Once")["inactive"]
+    clock[0] = date(2027, 1, 27)
+    assert listed(client, "Once")["inactive"]
     assert not monthly["inactive"] and monthly["paid_until"] is None
 
     details = {
@@ -276,10 +281,10 @@ def test_finished_single_payment_is_inactive_until_renewed(client, clock):
         )
     )
     once = listed(client, "Once")
-    assert not once["inactive"] and once["next_charge"] == "2027-01-26"
+    assert not once["inactive"] and once["next_charge"] == "2027-02-26"
 
 
-def test_upcoming_single_payment_is_active_until_charged(client, clock):
+def test_upcoming_single_payment_is_active_through_its_cycle(client, clock):
     clock[0] = date(2026, 12, 1)
     ok(
         client.post(
@@ -298,8 +303,10 @@ def test_upcoming_single_payment_is_active_until_charged(client, clock):
     )
     assert not listed(client)["inactive"] and listed(client)["paid_until"] is None
     clock[0] = date(2026, 12, 10)
-    assert listed(client)["inactive"]
+    assert not listed(client)["inactive"]
     assert listed(client)["paid_until"] == "2027-01-10"
+    clock[0] = date(2027, 1, 11)
+    assert listed(client)["inactive"]
 
 
 def test_migration_moves_only_uncharged_default_renewals(tmp_path):

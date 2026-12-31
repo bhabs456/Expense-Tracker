@@ -111,7 +111,7 @@ export function SubscriptionsPage() {
               </dl>
               <div className="subscription-actions">
                 <button onClick={() => setEditor(r)}>Edit</button>
-                {r.status !== "canceled" && !r.inactive && (
+                {(r.next_charge || (r.status === "paused" && !r.inactive)) && (
                   <>
                     <button
                       disabled={busy}

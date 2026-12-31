@@ -850,14 +850,18 @@ def subscriptions(db: DB):
                 )
             ),
         )
+        ends = paid_until(s, first_payment)
         result.append({
             **record(s),
             **first_payment,
             "next_charge": upcoming if s.status == "active" else None,
             "first_billing_date": first_charge_date(s),
-            # A single payment that is recorded has nothing left to run.
-            "inactive": s.one_cycle and s.status != "canceled" and upcoming is None,
-            "paid_until": paid_until(s, first_payment),
+            # A single paid cycle keeps running through its last paid day.
+            "inactive": s.one_cycle
+            and s.status != "canceled"
+            and upcoming is None
+            and (ends is None or as_of > ends),
+            "paid_until": ends,
         })
     return result
 
