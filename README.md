@@ -4,10 +4,16 @@ A private local application built from the finalized 75 decisions, with subseque
 
 ## Start the complete application
 
-Install Docker Desktop and start its engine. From this project folder:
+Install Docker Desktop and start its engine. On a **new computer only**, create the database volume once (this computer already has it):
 
 ```sh
-cd /Users/bhabanishankarpanda/Projects/Python/expense-tracker
+docker volume create expense-tracker_postgres_data
+```
+
+Then, from this project folder:
+
+```sh
+cd /Users/bhabanishankarpanda/Projects/Python/Expense-Tracker
 docker compose up -d --build
 ```
 
@@ -32,7 +38,7 @@ docker compose logs --tail=50 backend frontend
 docker compose stop
 ```
 
-Stopping preserves your records. `docker compose down` also preserves the database volume. **Do not use `docker compose down -v` unless you intentionally want to erase the database.** Use Settings → Backup now before maintenance.
+Stopping preserves your records. `docker compose down` also preserves the database volume. The volume is declared external in `compose.yaml`, so Compose never creates, recreates or deletes it, even with `down -v`. **Never run `docker volume rm expense-tracker_postgres_data`: that erases your records.** Do not start a second copy with `docker compose -p <name>`: it would open the same live database. Use Settings → Backup now before maintenance.
 
 Port 55432 avoids the existing PostgreSQL server on this laptop at port 5432. If a port is occupied, change its left-hand host port in `compose.yaml`; internal service addresses remain unchanged.
 
@@ -71,7 +77,7 @@ With **Already paid**, choose the actual payment date (defaults to today). The n
 
 The backend catches up due charges at startup/every 60 seconds, and the frontend also requests processing when opened. There is no charge while the app is stopped; due occurrences are dated correctly when processing resumes. Unique occurrences and deletion tombstones prevent duplicates. Pause/resume skips paused occurrences and retains the schedule anchor. Price changes affect future charges only; deleting a subscription preserves historical expenses.
 
-Migration `0002` adds the explicit first scheduled charge date. Existing subscriptions retain their prior start-date + 30-day schedule and recorded history. The old billing_day field remains for compatibility and does not drive billing. New backups use format version 2; version-1 backups remain restorable with their original schedules. No existing financial records are deleted or reset by this upgrade.
+Migration `0002` adds the explicit first scheduled charge date. Existing subscriptions retain their prior start-date + 30-day schedule and recorded history. The old billing_day field remains for compatibility and does not drive billing. That upgrade introduced backup format version 2; version-1 backups remain restorable with their original schedules. No existing financial records are deleted or reset by this upgrade.
 
 ## Backup and restore
 
@@ -85,7 +91,7 @@ Restore requires selecting a JSON file, typing `RESTORE`, and accepting a replac
 2. Writes a safety snapshot of the current records to `backups/safety-*.json`, flushes it to disk, and confirms that write succeeded.
 3. Replaces the records in one PostgreSQL transaction and repairs ID sequences.
 
-An invalid file or failed safety-backup write leaves live records unchanged. Safety files are downloadable from Settings. They include the prior settings, refunds and subscription tombstones. Backups contain private financial data; store them appropriately. Schema version 1 backups are supported, with a 20 MB restore limit. This is a logical application backup, not a replacement for an independently stored copy.
+An invalid file or failed safety-backup write leaves live records unchanged. Safety files are downloadable from Settings. They include the prior settings, refunds and subscription tombstones. Backups contain private financial data; store them appropriately. New backups use format version 6, which includes Trips. Versions 1 to 5 remain restorable, with a 20 MB restore limit. This is a logical application backup, not a replacement for an independently stored copy.
 
 ## Frontend structure
 
@@ -93,7 +99,7 @@ An invalid file or failed safety-backup write leaves live records unchanged. Saf
 frontend/
   src/
     app/
-      (workspace)/      # ten lightweight routes + shared layout/error/loading
+      (workspace)/      # lightweight routes + shared layout/error/loading
       api/v1/[...path]/ # server-only local API proxy
       layout.tsx
       page.tsx          # redirects to /dashboard
@@ -108,6 +114,7 @@ frontend/
       savings-transactions/
       subscriptions/
       stipends/
+      trips/
       settings/
     components/
       ui/               # fields, dialogs, cards, empty/error/loading states
@@ -126,44 +133,43 @@ Unsaved expense batches warn on sidebar navigation and tab closure. Browser back
 
 ## Local development without containerizing the application servers
 
-The default setup runs **frontend, backend and database in Docker**. For source editing, optionally run just PostgreSQL in Docker and both application servers locally. Stop the app containers first so the ports are free:
+The default setup runs **frontend, backend and database in Docker** with your live records. For source editing, run both application servers locally against a **disposable database**. This can run beside the live app:
 
 ```sh
-docker compose stop frontend backend
-docker compose up -d db
+docker run -d --rm --name paisa-scratch-db -e POSTGRES_USER=tracker -e POSTGRES_PASSWORD=tracker -e POSTGRES_DB=tracker -p 127.0.0.1:55440:5432 postgres:17-alpine
 python3 -m venv .venv
 .venv/bin/pip install -r backend/requirements.txt
 cd backend
+export DATABASE_URL=postgresql+psycopg://tracker:tracker@localhost:55440/tracker
 ../.venv/bin/alembic upgrade head
 ../.venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload
 ```
 
+**Always set `DATABASE_URL`.** Without it the backend uses `localhost:55432`, which is the live database. `docker stop paisa-scratch-db` deletes the disposable database.
+
 In a second terminal:
 
 ```sh
-cd /Users/bhabanishankarpanda/Projects/Python/expense-tracker/frontend
+cd /Users/bhabanishankarpanda/Projects/Python/Expense-Tracker/frontend
 npm ci
 cp .env.example .env.local
 npm run dev
 ```
 
-Verified with Node 24 and Python 3.14. `DATABASE_URL` defaults to the Compose database at localhost:55432. `BACKUP_DIR` defaults to the backend's `backups/` folder in this development mode. The Docker backend always uses the project's mounted `backups/` directory. `API_URL` is server-only and defaults to http://127.0.0.1:8000; Compose sets http://backend:8000. The local production command `npm start` also binds only to loopback. Docker uses `npm run start:container` inside its isolated network.
+Verified with Node 24 and Python 3.14. `BACKUP_DIR` defaults to the backend's `backups/` folder in this development mode. The Docker backend always uses the project's mounted `backups/` directory. `API_URL` is server-only and defaults to http://127.0.0.1:8000; Compose sets http://backend:8000. The local production command `npm start` also binds only to loopback. Docker uses `npm run start:container` inside its isolated network.
 
 If macOS file watching fails in Turbopack, use `npm run dev -- --webpack`, or run `npm run build` followed by `npm start` without file watching.
 
 ## Tests and validation
 
-From the project root, with Docker services running:
+From the project root. These use throwaway containers and never touch the running app or its database:
 
 ```sh
-# Disposable SQLite database per test, inside the backend container
-docker compose exec -T backend python -m pytest -q
-
-# Optional: same suite against a disposable PostgreSQL database
-# Create once; do not use the live tracker database for this test suite.
-docker compose exec -T db createdb -U tracker tracker_test
-docker compose exec -T -e TEST_DATABASE_URL=postgresql+psycopg://tracker:tracker@db:5432/tracker_test backend python -m pytest -q
+docker build -t paisa-checks backend
+docker run --rm --network none -e DATABASE_URL=sqlite:////tmp/unused.db paisa-checks python -m pytest -q
 ```
+
+GitHub runs the same suite again on a temporary PostgreSQL database, and also applies every migration to an empty one.
 
 The test suite refuses a PostgreSQL test URL unless its database name ends in `_test`. Each test creates and removes tables there. The real `tracker` database is never a test target.
 
@@ -177,9 +183,43 @@ npm run build
 npm run format:check
 ```
 
-33 backend tests cover stipend allocation, pending receipts, exact-decimal refunds, excessive refunds, deletion confirmation, atomic batches, duplicates, savings separation, backdated balances, current-month exclusion, negative-balance confirmation, filters, future dates, month-end/leap-year billing, pause/resume, price changes, first-payment matching, cancellation, restore validation/safety failure/ID sequences, tombstone preservation, pagination, concurrency, budget thresholds and origin/host protection.
+Backend tests cover stipend allocation, pending receipts, exact-decimal refunds, excessive refunds, deletion confirmation, atomic batches, duplicates, savings separation, backdated balances, current-month exclusion, negative-balance confirmation, filters, future dates, month-end/leap-year billing, pause/resume, price changes, first-payment matching, cancellation, restore validation/safety failure/ID sequences, tombstone preservation, pagination, concurrency, budget thresholds and origin/host protection.
 
 See `docs/verification.md` for executed checks and the browser-testing limitation, and `docs/requirements-matrix.md` for the decision-to-implementation map.
+
+## Git workflow: trunk-based
+
+`main` is the only permanent branch and the only environment. There are no `dev` or `test` branches.
+
+1. Start a small branch from an up-to-date `main`:
+
+   ```sh
+   git switch main && git pull
+   git switch -c fix/short-description
+   ```
+
+2. Commit, push and open a pull request into `main`. GitHub runs the `backend`, `frontend` and `compose` checks from `.github/workflows/ci.yml`.
+3. Merge when they pass, ideally within a day or two. GitHub deletes the merged branch.
+4. Back up in Settings, then update the live app:
+
+   ```sh
+   git switch main && git pull
+   docker compose up -d --build
+   ```
+
+The repository is public. Never commit `.env`, `backups/` or database dumps.
+
+## Archived environments
+
+The former development, test and QA databases were archived in `backups/archive/2026-12-31/` before removal. That folder is on this computer only and is not in Git. `databases/*.dump` are complete PostgreSQL dumps. To look inside one without touching live data:
+
+```sh
+docker run -d --rm --name paisa-scratch-db -e POSTGRES_USER=tracker -e POSTGRES_PASSWORD=tracker -e POSTGRES_DB=tracker -p 127.0.0.1:55440:5432 postgres:17-alpine
+sleep 5
+docker exec -i paisa-scratch-db pg_restore -U tracker -d tracker < backups/archive/2026-12-31/databases/test.dump
+```
+
+`git/expense-tracker-all.bundle` holds every old branch; open it with `git clone backups/archive/2026-12-31/git/expense-tracker-all.bundle`.
 
 ## Updating the schema
 
